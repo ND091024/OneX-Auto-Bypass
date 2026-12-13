@@ -56,7 +56,7 @@ internal static class StartupWaitTests
     {
         // No wall-clock ordering is needed by this gate: Stopwatch.Elapsed is
         // its time source, while the caller supplies a new full hardware read.
-        return new ChargeSample(true, AcState.Connected, 100, mode, 100, SampleTime);
+        return new ChargeSample(true, AcState.Connected, 95, mode, 95, SampleTime);
     }
 
     private static StartupWaitPolicy Begun(double time)

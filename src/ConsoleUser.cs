@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
@@ -25,19 +25,19 @@ namespace Oxp3AutoBypass
                 SafeAccessTokenHandle restricted;
                 if (!CreateRestrictedToken(current.Token, DisableMaxPrivilege | LuaToken, 1, admins.Pointer,
                     0, IntPtr.Zero, 0, IntPtr.Zero, out restricted))
-                    throw Error("설정 파일용 제한 권한 생성");
+                    throw Error(AppLang.T(393,"설정 파일용 제한 권한 생성"));
                 using (restricted)
                 using (SidBuffer medium = new SidBuffer(new SecurityIdentifier("S-1-16-8192"), 0x20))
                 {
                     if (!SetTokenInformation(restricted, IntegrityLevel, medium.Pointer, medium.Size))
-                        throw Error("설정 파일용 일반 무결성 수준 설정");
+                        throw Error(AppLang.T(394,"설정 파일용 일반 무결성 수준 설정"));
                     using (WindowsImpersonationContext scope = WindowsIdentity.Impersonate(restricted.DangerousGetHandle()))
                     using (WindowsIdentity effective = WindowsIdentity.GetCurrent(true))
                     {
                         if (effective == null || effective.User != current.User ||
                             effective.ImpersonationLevel < TokenImpersonationLevel.Impersonation ||
                             new WindowsPrincipal(effective).IsInRole(WindowsBuiltInRole.Administrator))
-                            throw new InvalidOperationException("현재 계정의 제한된 파일 접근 권한을 확인하지 못했습니다.");
+                            throw new InvalidOperationException(AppLang.T(395,"현재 계정의 제한된 파일 접근 권한을 확인하지 못했습니다."));
                         return work();
                     }
                 }
@@ -47,7 +47,7 @@ namespace Oxp3AutoBypass
         private static Win32Exception Error(string operation)
         {
             int error = Marshal.GetLastWin32Error();
-            return new Win32Exception(error, operation + " 실패 (Win32 " + error + ")");
+            return new Win32Exception(error, operation + AppLang.T(396," 실패 (Win32 ") + error + ")");
         }
 
         [StructLayout(LayoutKind.Sequential)]

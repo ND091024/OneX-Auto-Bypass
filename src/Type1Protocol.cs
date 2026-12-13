@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -47,13 +47,13 @@ namespace Oxp3AutoBypass
                 try { mutex.Release(); }
                 catch (Exception release)
                 {
-                    throw new IOException("중단된 EC 잠금의 소유권을 해제하지 못했습니다.",
+                    throw new IOException(AppLang.T(629,"중단된 EC 잠금의 소유권을 해제하지 못했습니다."),
                         new AggregateException(abandoned, release));
                 }
-                throw new IOException("이전 EC 작업의 잠금이 비정상 종료됐습니다. 이번 작업은 수행하지 않았습니다.", abandoned);
+                throw new IOException(AppLang.T(630,"이전 EC 작업의 잠금이 비정상 종료됐습니다. 이번 작업은 수행하지 않았습니다."), abandoned);
             }
             if (!acquired)
-                throw new TimeoutException("EC 잠금을 750ms 안에 얻지 못했습니다. 이번 작업은 수행하지 않았습니다.");
+                throw new TimeoutException(AppLang.T(631,"EC 잠금을 750ms 안에 얻지 못했습니다. 이번 작업은 수행하지 않았습니다."));
             return new Lease(mutex);
         }
 
@@ -99,10 +99,10 @@ namespace Oxp3AutoBypass
         internal void WriteBypass(byte mode)
         {
             if (mode != 0 && mode != 1)
-                throw new ArgumentOutOfRangeException("mode", "바이패스 값은 0 또는 1만 허용됩니다.");
+                throw new ArgumentOutOfRangeException("mode", AppLang.T(604,"바이패스 값은 0 또는 1만 허용됩니다."));
             using (IDisposable lease = bus.Acquire())
             {
-                if (lease == null) throw new IOException("EC 잠금 소유권을 확인할 수 없습니다.");
+                if (lease == null) throw new IOException(AppLang.T(632,"EC 잠금 소유권을 확인할 수 없습니다."));
                 SelectAddress(BypassRegister);
                 ports.WriteByte(DataPort, mode);
             }
@@ -112,7 +112,7 @@ namespace Oxp3AutoBypass
         {
             using (IDisposable lease = bus.Acquire())
             {
-                if (lease == null) throw new IOException("EC 잠금 소유권을 확인할 수 없습니다.");
+                if (lease == null) throw new IOException(AppLang.T(632,"EC 잠금 소유권을 확인할 수 없습니다."));
                 SelectAddress(address);
                 return ports.ReadByte(DataPort);
             }
@@ -158,7 +158,7 @@ namespace Oxp3AutoBypass
             if (name == "ioctl_select_slot")
             {
                 if (input.Length != 1 || input[0] != 1)
-                    throw new ArgumentException("Type 1은 LpcIO slot 1만 허용합니다.");
+                    throw new ArgumentException(AppLang.T(633,"Type 1은 LpcIO slot 1만 허용합니다."));
             }
             else if (name == "ioctl_pio_inb" || name == "ioctl_pio_outb")
             {
@@ -166,9 +166,9 @@ namespace Oxp3AutoBypass
                 if (input.Length != expected ||
                     (input[0] != Type1Protocol.IndexPort && input[0] != Type1Protocol.DataPort) ||
                     (expected == 2 && input[1] > Byte.MaxValue))
-                    throw new ArgumentException("허용하지 않은 Type 1 포트 요청입니다.");
+                    throw new ArgumentException(AppLang.T(634,"허용하지 않은 Type 1 포트 요청입니다."));
             }
-            else throw new ArgumentException("허용하지 않은 PawnIO 함수입니다.", "name");
+            else throw new ArgumentException(AppLang.T(635,"허용하지 않은 PawnIO 함수입니다."), "name");
 
             byte[] request = new byte[32 + input.Length * 8];
             byte[] ascii = Encoding.ASCII.GetBytes(name);
@@ -182,27 +182,27 @@ namespace Oxp3AutoBypass
         internal static byte ReadByteReply(byte[] output, uint bytesReturned)
         {
             if (output == null || output.Length != 8 || bytesReturned != 8)
-                throw new IOException("PawnIO 읽기 응답의 크기가 예상과 다릅니다.");
+                throw new IOException(AppLang.T(636,"PawnIO 읽기 응답의 크기가 예상과 다릅니다."));
             for (int i = 1; i < output.Length; i++)
                 if (output[i] != 0)
-                    throw new IOException("PawnIO 읽기 응답이 1바이트 범위를 벗어났습니다.");
+                    throw new IOException(AppLang.T(637,"PawnIO 읽기 응답이 1바이트 범위를 벗어났습니다."));
             return output[0];
         }
 
         internal static void RequireNoOutput(uint bytesReturned)
         {
             if (bytesReturned != 0)
-                throw new IOException("PawnIO 쓰기 응답의 크기가 예상과 다릅니다.");
+                throw new IOException(AppLang.T(638,"PawnIO 쓰기 응답의 크기가 예상과 다릅니다."));
         }
 
         internal static void RequireDriverVersion(byte[] output, uint bytesReturned)
         {
             if (output == null || output.Length != 4 || bytesReturned != 4)
-                throw new IOException("PawnIO 드라이버 버전 응답을 확인할 수 없습니다.");
+                throw new IOException(AppLang.T(639,"PawnIO 드라이버 버전 응답을 확인할 수 없습니다."));
             uint version = (uint)output[0] | ((uint)output[1] << 8) |
                 ((uint)output[2] << 16) | ((uint)output[3] << 24);
             if (version != RequiredDriverVersion)
-                throw new IOException("기존 PawnIO 2.2.0 드라이버만 지원합니다. 현재 응답: 0x" + version.ToString("X8"));
+                throw new IOException(AppLang.T(640,"기존 PawnIO 2.2.0 드라이버만 지원합니다. 현재 응답: 0x") + version.ToString("X8"));
         }
     }
 }

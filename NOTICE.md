@@ -1,6 +1,6 @@
 # OneX Auto Bypass 0.3.1 — technical scope, provenance and third-party notices
 
-This is a personal utility created for the requested charge-to-100%-then-bypass workflow. It is not an OEM release or an OEM-certified tool. New model support is experimental and requires a successful per-device manual comparison. The Windows/EC runtime has not been executed in this build environment.
+This is a personal utility created for the requested charge-to-95%-then-bypass workflow. It is not an OEM release or an OEM-certified tool. New model support is experimental and requires a successful per-device manual comparison. The Windows/EC runtime has not been executed in this build environment.
 
 ## Scope
 
@@ -15,7 +15,7 @@ Exactly one known baseboard and one of four exact product profiles are required.
 
 Bypass writes are limited to OFF=0 and awake-only ON=1. No charge-cap, force-charge, fan, TDP, voltage, controller, lighting or firmware-flash setting is written. There is no arbitrary-register UI or command-line interface. Type 1 reads do issue port writes for configuration entry/address selection; “does not write battery settings” is the intended diagnostic guarantee.
 
-The adapter checks fresh state immediately before a transition, permits a single write attempt, and requires valid full readback. A failed write stays failed even if the diagnostic reread matches. A process owns only an ON it successfully enabled and verified during that execution. The unchanged policy uses 100% × three spaced samples, a 95% recharge threshold, and owned-only cleanup.
+The adapter checks fresh state immediately before a transition, permits a single write attempt, and requires valid full readback. A failed write stays failed even if the diagnostic reread matches. A process owns only an ON it successfully enabled and verified during that execution. The default policy requires a native 95% limit, three spaced samples at or above 95%, a 90% release threshold, and owned-only cleanup.
 
 ## WMI contract
 
@@ -43,7 +43,7 @@ The OEM E5/E6 map for X2 Mini Pro conflicts with the current Linux oxpec default
 
 Settings schema0.1.0, installed executable names/paths, global single-instance mutex and scheduled-task target are preserved. CalibratedProfileBinding is an additive XML field. Legacy empty binding is accepted only for the original OXP3 WMI contract and unchanged device/BIOS fingerprint. New models need their own calibration.
 
-ChargePolicy.cs, ProcessDiagnostics.cs, shared/WindowAccess.cs and icon assets are unchanged from0.2.1. The hardware transport selection and transition safeguards introduced in0.3.0 are unchanged in0.3.1. The latter adds a bounded, read-only automatic-logon OFF wait, current-state guidance, installation version checks and cached execution/task diagnostics. The helper remains asInvoker and contains no hardware adapter. The controller remains requireAdministrator. Window-show messages cannot execute hardware commands. X hides; explicit exit attempts owned-only cleanup.
+Version 0.3.7 removes global hotkeys, explicit foreground requests and the helper lifetime wait. Hardware and Steam FSE behavior have not been validated on a physical OXP3. The hardware transport selection and transition safeguards introduced in0.3.0 are unchanged in0.3.1. The latter adds a bounded, read-only automatic-logon OFF wait, current-state guidance, installation version checks and cached execution/task diagnostics. The helper remains asInvoker and contains no hardware adapter. The controller remains requireAdministrator. Window-show messages cannot execute hardware commands. X hides; explicit exit attempts owned-only cleanup.
 
 ## Third-party distribution
 

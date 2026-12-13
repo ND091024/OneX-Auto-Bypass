@@ -8,6 +8,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../shared/Language.cs" />
     <Compile Include="../src/ChargePolicy.cs" />
     <Compile Include="../src/DeviceProfiles.cs" />
     <Compile Include="../src/ChargeTransport.cs" />

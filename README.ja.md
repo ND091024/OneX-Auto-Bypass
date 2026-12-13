@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **ドキュメント更新 · 2026-12-13**  
-> アプリの紹介と導入ガイドが8言語に対応しました。アプリの表示言語と配布ファイルに変更はありません。
+> **v0.3.8 · 2026-12-13**  
+> アプリが8言語に対応しました。既定は Windows の表示言語です。設定画面上部で変更後、アプリを完全に終了して再起動してください。 95% の場合は OneXConsole の上限も 95% に、その他の場合は 100% に設定します。
 
 # OneX Auto Bypass
 
@@ -17,18 +17,18 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.3.5 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [詳細ガイド · 한국어](README_KO.md)
+**[ダウンロード · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [詳細ガイド · 한국어](README_KO.md)
 
 ## 導入手順
 
-1. 書き込み可能な新しいフォルダーに ZIP をすべて展開し、`Install.cmd` を実行します。OneXConsole の充電上限を **100%**、バイパスを OFF にします。
+1. 書き込み可能な新しいフォルダーに ZIP をすべて展開し、`Install.cmd` を実行します。OneXConsole の充電上限を **95%**、バイパスを OFF にします。
 2. X2 Mini Pro と APEX では PawnIO 2.2.0 が必要です。設定変更後は毎回 OneXConsole を完全に終了してから確認し、監視中も起動しないでください。OXP3 と X2 Mini では PawnIO は不要です。
 3. 充電器を接続し、OneXConsole で OFF → 一時 ON（スリープ・終了時に解除）→ OFF の順に切り替え、各段階でアプリの確認ボタンを押します。
 
 ## 動作の仕組み
 
-`전환 잔량 (%)` を 50～100%（初期値 100%）に設定し、`기준 저장` → `자동 감시 시작` を押します。80% に設定した場合、10秒以上の間隔で3回連続して80%以上を確認すると ON になります。
+`しきい値 (%)` を 50～100%（初期値 95%）に設定し、`保存` → `監視開始` を押します。95% に設定した場合、10秒以上の間隔で3回連続して95%以上を確認すると ON になります。
 
-75% 以下になるか充電器を外すと、アプリが有効にしたバイパスを解除します。読み取りに失敗したら監視を停止し、OneXConsole で充電状態を確認してください。
+90% 以下になるか充電器を外すと、アプリが有効にしたバイパスを解除します。読み取りに失敗したら監視を停止し、OneXConsole で充電状態を確認してください。
 
 [UPDATE](UPDATE_KO.md) · [NOTICE](NOTICE.md)

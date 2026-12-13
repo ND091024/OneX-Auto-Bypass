@@ -22,7 +22,7 @@ internal static class StatusTextTests
 
     private static ChargeSample Sample(int mode)
     {
-        return new ChargeSample(true, AcState.Connected, 100, mode, 100,
+        return new ChargeSample(true, AcState.Connected, 95, mode, 95,
             new DateTime(2026, 12, 3, 4, 10, 0, DateTimeKind.Utc));
     }
 
@@ -80,7 +80,7 @@ internal static class StatusTextTests
     {
         ChargeSample s = Sample(0); s.ChargeLimitPercent = 80;
         string text = MonitorStatusText.ForInactive(s, true, false);
-        Check(text.Contains("80%") && text.Contains("100%로 설정"), "Changed limit advice.");
+        Check(text.Contains("80%") && text.Contains("95%로 설정"), "Changed limit advice.");
     }
 
     private static void MissingCalibration()

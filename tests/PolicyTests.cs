@@ -42,6 +42,7 @@ internal static class PolicyTests
 
     public static int Main()
     {
+        AppLang.Index = 0; // Existing message assertions use Korean regardless of host locale.
         Run("three spaced full samples; no ownership before readback", ThreeFullSamples);
         Run("duplicate/fast polling cannot reach the full threshold", FastPolling);
         Run("99% resets an unfinished full-charge streak", FullStreakResets);
@@ -95,6 +96,7 @@ internal static class PolicyTests
     private static ChargePolicy Armed(FakeHardware hardware)
     {
         ChargePolicy policy = new ChargePolicy();
+        policy.SetTarget(100); // legacy custom target
         string reason;
         Check(policy.TryArm(hardware.Read(), out reason), "Arm failed: " + reason);
         return policy;
@@ -266,6 +268,7 @@ internal static class PolicyTests
         FakeHardware h = new FakeHardware();
         h.BypassMode = 1;
         ChargePolicy p = new ChargePolicy();
+        p.SetTarget(100);
         string reason;
         Check(!p.TryArm(h.Read(), out reason), "Existing ON must reject arming.");
         Check(!p.OwnsBypass, "Process restart does not inherit ownership.");
@@ -506,6 +509,7 @@ internal static class PolicyTests
         FakeHardware h = new FakeHardware();
         h.ChargeLimitPercent = 80;
         ChargePolicy p = new ChargePolicy();
+        p.SetTarget(100);
         string reason;
         Check(!p.TryArm(h.Read(), out reason), "Cannot arm with a cap below 100%.");
         NoWrite(p.Observe(h.Read()));

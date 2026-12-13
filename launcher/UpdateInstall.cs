@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -25,34 +25,32 @@ namespace Oxp3AutoBypass
         {
             string source = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
             if (String.Equals(source, Root, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("압축을 새 폴더에 푼 뒤 그 폴더의 Install.cmd를 실행하세요.");
+                throw new InvalidOperationException(AppLang.T(690,"압축을 새 폴더에 푼 뒤 그 폴더의 Install.cmd를 실행하세요."));
             bool installing;
             using (Mutex install = new Mutex(true, @"Global\OXP3AutoBypass.Install", out installing))
             {
-                if (!installing) throw new InvalidOperationException("다른 OneX Auto Bypass 설치가 진행 중입니다.");
+                if (!installing) throw new InvalidOperationException(AppLang.T(691,"다른 OneX Auto Bypass 설치가 진행 중입니다."));
                 try { Deploy(source, prepare); }
                 finally { install.ReleaseMutex(); }
             }
             string shortcutNotice = "";
             try { Shortcut(); }
-            catch (Exception e) { shortcutNotice = "\r\n바로가기 갱신 실패: " + e.Message; }
-            using (Process started = Process.Start(new ProcessStartInfo(InstalledController) {
-                UseShellExecute = true, WorkingDirectory = Root })) { }
-            MessageBox.Show("OneX Auto Bypass " + BuildInfo.Version + " 설치 완료.\r\n기존 최초 확인과 로그인 예약 작업은 유지했습니다.\r\n열린 창에서 ‘자동 감시 시작’을 한 번 누르세요." + shortcutNotice,
+            catch (Exception e) { shortcutNotice = AppLang.T(692,"\r\n바로가기 갱신 실패: ") + e.Message; }
+            MessageBox.Show("OneX Auto Bypass " + BuildInfo.Version + AppLang.T(693," 설치 완료.\r\n기존 최초 확인과 로그인 예약 작업은 유지했습니다.\r\n패드 상태를 확인한 뒤 바로 가기로 열고 ‘자동 감시 시작’을 한 번 누르세요. 설치만으로 본체가 실행되지 않습니다.") + shortcutNotice,
                 "OneX Auto Bypass", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private static void Deploy(string source, Action<string> prepare)
         {
             foreach (string name in Payload)
-                if (!File.Exists(Path.Combine(source, name))) throw new FileNotFoundException("압축을 모두 풀어 주세요: " + name);
+                if (!File.Exists(Path.Combine(source, name))) throw new FileNotFoundException(AppLang.T(694,"압축을 모두 풀어 주세요: ") + name);
             VerifyVersion(source);
             if (File.Exists(InstalledController))
             {
                 Version installed;
                 if (!Version.TryParse(FileVersionInfo.GetVersionInfo(InstalledController).FileVersion, out installed) ||
                     installed > new Version(BuildInfo.FileVersion))
-                    throw new InvalidOperationException("설치된 버전을 확인하지 못했거나 더 최신입니다. 덮어쓰지 않았습니다.");
+                    throw new InvalidOperationException(AppLang.T(695,"설치된 버전을 확인하지 못했거나 더 최신입니다. 덮어쓰지 않았습니다."));
             }
             Directory.CreateDirectory(Root);
             RefuseLink(Root);
@@ -74,7 +72,7 @@ namespace Oxp3AutoBypass
                     Directory.CreateDirectory(Path.GetDirectoryName(candidate));
                     File.Copy(from, candidate);
                     string hash = UpdateFiles.Hash(candidate);
-                    if (hash != UpdateFiles.Hash(from)) throw new IOException("설치 원본이 준비 중 변경되었습니다: " + name);
+                    if (hash != UpdateFiles.Hash(from)) throw new IOException(AppLang.T(696,"설치 원본이 준비 중 변경되었습니다: ") + name);
                     changes.Add(new UpdateFile { Target = target, Candidate = candidate,
                         Previous = Path.Combine(stage, "before", name), NewHash = hash });
                 }
@@ -87,7 +85,7 @@ namespace Oxp3AutoBypass
                 bool obtained;
                 using (Mutex controller = new Mutex(true, WindowAccess.ControllerMutex, out obtained))
                 {
-                    if (!obtained) throw new InvalidOperationException("바이패스 본체가 아직 실행 중입니다. 설치 파일을 교체하지 않았습니다.");
+                    if (!obtained) throw new InvalidOperationException(AppLang.T(697,"바이패스 본체가 아직 실행 중입니다. 설치 파일을 교체하지 않았습니다."));
                     try
                     {
                         UpdateFiles.Publish(changes,
@@ -100,7 +98,7 @@ namespace Oxp3AutoBypass
                     catch (UpdateRecoveryException ex)
                     {
                         preserveStage = true;
-                        throw new IOException(ex.Message + "\r\n이전 파일 보관 위치: " + stage, ex);
+                        throw new IOException(ex.Message + AppLang.T(698,"\r\n이전 파일 보관 위치: ") + stage, ex);
                     }
                     finally { controller.ReleaseMutex(); }
                 }
@@ -115,13 +113,13 @@ namespace Oxp3AutoBypass
         {
             foreach (string name in new[] { "OXP3AutoBypass.exe", "OXP3AutoBypass.Open.exe" })
                 if (FileVersionInfo.GetVersionInfo(Path.Combine(path, name)).FileVersion != BuildInfo.FileVersion)
-                    throw new InvalidOperationException("설치 파일 버전이 일치하지 않습니다: " + name);
+                    throw new InvalidOperationException(AppLang.T(699,"설치 파일 버전이 일치하지 않습니다: ") + name);
         }
 
         private static void RefuseLink(string path)
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("연결된 설치 경로는 변경하지 않습니다: " + path);
+                throw new IOException(AppLang.T(700,"연결된 설치 경로는 변경하지 않습니다: ") + path);
         }
 
         private static void Shortcut()

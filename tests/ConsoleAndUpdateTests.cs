@@ -55,7 +55,13 @@ internal static class ConsoleAndUpdateTests
         Check(!ConsoleState.ReadFile(other, out reason).HasValue, "Other schema rejected");
         string console = Path.Combine(root, "콘솔 설정 # 1.db");
         string lease = Path.Combine(root, "별도 기록.db");
-        Sql(console, "CREATE TABLE setting(byPassPowerMode INT,chargeLimit INT,fan INT); INSERT INTO setting VALUES(0,100,35)");
+        Sql(console, "CREATE TABLE setting(byPassPowerMode INT,chargeLimit INT,fan INT); INSERT INTO setting VALUES(0,95,35)");
+        Sql(console, "UPDATE setting SET chargeLimit=100");
+        bool capRejected = false;
+        try { ConsolePreference.CheckOnAccess(console, lease, "OXP3-A"); } catch (IOException) { capRejected = true; }
+        Check(capRejected, "95 profile refuses 100 in OEM database");
+        ConsolePreference.CheckOnAccess(console, lease, "OXP3-A", 100);
+        Sql(console, "UPDATE setting SET chargeLimit=95");
         string original = UpdateFiles.Hash(console);
         ConsolePreference.CheckOnAccess(console, lease, "OXP3-A");
         Check(UpdateFiles.Hash(console) == original && ConsoleState.ReadFile(console, out reason) == 0,
@@ -104,7 +110,7 @@ internal static class ConsoleAndUpdateTests
         denied = false;
         try { ConsolePreference.Sync(console, lease, "OXP3-A", true); } catch (IOException) { denied = true; }
         Check(denied && ConsoleState.ReadFile(console, out reason) == 0, "Reject changed stored charge cap");
-        Sql(console, "UPDATE setting SET chargeLimit=100; CREATE TRIGGER another AFTER UPDATE ON setting BEGIN UPDATE setting SET fan=0; END");
+        Sql(console, "UPDATE setting SET chargeLimit=95; CREATE TRIGGER another AFTER UPDATE ON setting BEGIN UPDATE setting SET fan=0; END");
         denied = false;
         try { ConsolePreference.Sync(console, lease, "OXP3-A", true); } catch (IOException) { denied = true; }
         Check(denied && ConsoleState.ReadFile(console, out reason) == 0, "Trigger rejected before writes");

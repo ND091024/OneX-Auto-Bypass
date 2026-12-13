@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Oxp3AutoBypass
 {
@@ -48,25 +48,25 @@ namespace Oxp3AutoBypass
         private static readonly DeviceProfile Oxp3 = new DeviceProfile(
             "oxp3", "ONEXPLAYER 3", "ONEXPLAYER 3", LegacyOxp3Binding,
             DeviceTransport.VendorWmi, 0x04A3, 0x04A4,
-            "기존 OXP3 지원 경로 · 공개 자료로 확인", false);
+            AppLang.T(397,"기존 OXP3 지원 경로 · 공개 자료로 확인"), false);
 
         private static readonly DeviceProfile Apex = new DeviceProfile(
             "apex", "ONEXPLAYER APEX", "ONEXPLAYER APEX",
             "apex-v1-oemtype1-04E5-04E6-off00-awake01",
             DeviceTransport.OemType1, 0x04E5, 0x04E6,
-            "제조사 설정 분석 및 Linux 수정 근거 확인 · 이 앱 실기 미검증", true);
+            AppLang.T(398,"제조사 설정 분석 및 Linux 수정 근거 확인 · 이 앱 실기 미검증"), true);
 
         private static readonly DeviceProfile X2Mini = new DeviceProfile(
             "x2mini", "ONEXPLAYER X2 Mini", "ONEXPLAYER X2Mini",
             "x2mini-v1-wmi-04A3-04A4-off00-awake01",
             DeviceTransport.VendorWmi, 0x04A3, 0x04A4,
-            "공개 자료와 제3자 WMI 동작 보고 확인 · 이 앱 실기 미검증", true);
+            AppLang.T(399,"공개 자료와 제3자 WMI 동작 보고 확인 · 이 앱 실기 미검증"), true);
 
         private static readonly DeviceProfile X2MiniPro = new DeviceProfile(
             "x2minipro", "ONEXPLAYER X2 Mini Pro", "ONEXPLAYER X2Mini PRO",
             "x2minipro-v1-oemtype1-04E5-04E6-off00-awake01",
             DeviceTransport.OemType1, 0x04E5, 0x04E6,
-            "제조사 설정 분석 근거 확인 · Linux 매핑 상이 · 이 앱 실기 미검증", true);
+            AppLang.T(400,"제조사 설정 분석 근거 확인 · Linux 매핑 상이 · 이 앱 실기 미검증"), true);
 
         public static DeviceProfile Resolve(string manufacturer, string product, int boardCount)
         {

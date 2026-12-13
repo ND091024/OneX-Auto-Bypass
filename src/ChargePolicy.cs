@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Oxp3AutoBypass
 {
@@ -114,6 +114,22 @@ namespace Oxp3AutoBypass
         public const int OnMode = 1;
         public const int FullChargePercent = 100;
         public const int MinimumTarget = 50;
+        public const int DefaultTarget = 95;
+
+        // The matched 95% profile leaves the native limit in place through sleep.
+        // Other user-selected targets retain the v0.3.5 requirement.
+        public static int LimitFor(int target)
+        {
+            return target == DefaultTarget ? DefaultTarget : FullChargePercent;
+        }
+        public int RequiredLimit { get { return LimitFor(TargetPercent); } }
+
+        public static int LoadTarget(int saved, bool migrated)
+        {
+            if (saved < MinimumTarget || saved > FullChargePercent ||
+                (!migrated && saved == FullChargePercent)) return DefaultTarget;
+            return saved;
+        }
         public int TargetPercent { get; private set; }
         public int ReleasePercent { get { return TargetPercent - 5; } }
 
@@ -149,7 +165,7 @@ namespace Oxp3AutoBypass
 
         public ChargePolicy()
         {
-            TargetPercent = FullChargePercent;
+            TargetPercent = DefaultTarget;
             status = PolicyStatus.Disarmed;
             statusReason = "Not armed.";
             nextDecisionId = 1;
@@ -158,7 +174,7 @@ namespace Oxp3AutoBypass
 
         /// <summary>
         /// Explicit user start/resume. Requires known AC state, valid battery
-        /// readings, EC mode 0 and a 100% charge limit. An unplugged device may be
+        /// readings, EC mode 0 and the expected charge limit. An unplugged device may be
         /// armed and wait for AC. The arming read does not count toward the three
         /// full samples. After sleep, an observed mode 0 also clears old ownership.
         /// </summary>
@@ -188,9 +204,9 @@ namespace Oxp3AutoBypass
 
             // A fresh, successful observation proves no bypass remains to own.
             ownsBypass = false;
-            if (sample.ChargeLimitPercent != FullChargePercent)
+            if (sample.ChargeLimitPercent != RequiredLimit)
             {
-                reason = "The charge limit must be 100% before arming.";
+                reason = AppLang.T(293,"OneXConsole 충전 상한을 ") + RequiredLimit + AppLang.T(294,"%로 맞춰 주세요. 현재 ") + sample.ChargeLimitPercent + AppLang.T(295,"%입니다.");
                 Pause(reason);
                 return false;
             }
@@ -241,11 +257,11 @@ namespace Oxp3AutoBypass
                 return NoAction(statusReason);
             }
 
-            if (sample.ChargeLimitPercent != FullChargePercent)
+            if (sample.ChargeLimitPercent != RequiredLimit)
             {
                 // Preserve ownership of mode 1, but make no automatic changes.
                 // An explicit Stop may later release just that owned mode.
-                Pause("The charge limit changed from 100%; automatic control is paused.");
+                Pause("The charge limit changed from " + RequiredLimit + "%; automatic control is paused.");
                 return NoAction(statusReason);
             }
 
@@ -355,8 +371,8 @@ namespace Oxp3AutoBypass
             ResetFullSamples();
 
             if (status == PolicyStatus.Monitoring &&
-                readback.ChargeLimitPercent != FullChargePercent)
-                Pause("The write was verified, but the charge limit changed from 100%; automatic control is paused.");
+                readback.ChargeLimitPercent != RequiredLimit)
+                Pause("The write was verified, but the charge limit changed from " + RequiredLimit + "%; automatic control is paused.");
             else
                 statusReason = decision.DesiredMode == OnMode
                     ? "Awake-only bypass enabled and verified."
@@ -369,6 +385,17 @@ namespace Oxp3AutoBypass
         public PolicyDecision Stop(ChargeSample sample)
         {
             return EndMonitoring(sample, PolicyStatus.Stopped, "Stopped");
+        }
+
+        // A wake event can arrive without a processed suspend notification.
+        // Invalidate pre-sleep evidence even if reopening WMI then fails.
+        internal void BeginPowerTransition()
+        {
+            if (pendingDecision != null) throw new InvalidOperationException("Pending transition.");
+            status = PolicyStatus.Suspended;
+            statusReason = "Waiting for fresh power state.";
+            wasConnected = false;
+            ResetFullSamples();
         }
 
         public PolicyDecision Suspend(ChargeSample sample)

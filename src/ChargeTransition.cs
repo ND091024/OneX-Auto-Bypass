@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Oxp3AutoBypass
 {
@@ -11,7 +11,7 @@ namespace Oxp3AutoBypass
             Func<HardwareReading> read, Action<byte> writeBypass,
             out HardwareReading readback, out string error)
         {
-            readback = FailedReading("아직 쓰기 결과를 확인하지 않았습니다.");
+            readback = FailedReading(AppLang.T(340,"아직 쓰기 결과를 확인하지 않았습니다."));
             error = String.Empty;
             try
             {
@@ -25,7 +25,7 @@ namespace Oxp3AutoBypass
                 // No read or other hardware operation may come between this
                 // cancellation check and the single write attempt.
                 if (desired == 1 && (allowTurnOn == null || !allowTurnOn()))
-                    throw new InvalidOperationException("쓰기 직전에 자동 ON 요청이 취소됐습니다.");
+                    throw new InvalidOperationException(AppLang.T(341,"쓰기 직전에 자동 ON 요청이 취소됐습니다."));
                 writeBypass(desired);
 
                 readback = read();
@@ -38,7 +38,7 @@ namespace Oxp3AutoBypass
                 string diagnosticError;
                 readback = ReadAfterFailure(read, error, out diagnosticError);
                 if (!String.IsNullOrEmpty(diagnosticError))
-                    error += " / 실패 후 상태 읽기: " + diagnosticError;
+                    error += AppLang.T(342," / 실패 후 상태 읽기: ") + diagnosticError;
                 return false;
             }
         }
@@ -50,10 +50,10 @@ namespace Oxp3AutoBypass
                 (sample.Ac != AcState.Connected && sample.Ac != AcState.Disconnected) ||
                 sample.BatteryPercent < 0 || sample.BatteryPercent > 100 ||
                 sample.ChargeLimitPercent < 0 || sample.ChargeLimitPercent > 100)
-                throw new InvalidOperationException("쓰기 후 전체 상태를 확인하지 못했습니다." +
+                throw new InvalidOperationException(AppLang.T(343,"쓰기 후 전체 상태를 확인하지 못했습니다.") +
                     (reading == null || String.IsNullOrEmpty(reading.Error) ? "" : " " + reading.Error));
             if (sample.BypassMode != desired)
-                throw new InvalidOperationException("바이패스 쓰기 결과가 요청한 모드와 다릅니다.");
+                throw new InvalidOperationException(AppLang.T(344,"바이패스 쓰기 결과가 요청한 모드와 다릅니다."));
         }
 
         private static HardwareReading ReadAfterFailure(Func<HardwareReading> read,
@@ -67,7 +67,7 @@ namespace Oxp3AutoBypass
                 HardwareReading result = read();
                 if (result != null && result.Sample != null)
                     return result;
-                diagnosticError = "읽기 결과 또는 샘플이 비어 있습니다.";
+                diagnosticError = AppLang.T(345,"읽기 결과 또는 샘플이 비어 있습니다.");
             }
             catch (Exception ex)
             {

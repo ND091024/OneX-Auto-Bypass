@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>assets\OXP3AutoBypass.ico</ApplicationIcon>
     <AssemblyName>OXP3AutoBypass</AssemblyName>
-    <Version>0.3.5</Version>
+    <Version>0.3.8</Version>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
@@ -20,6 +20,7 @@
     <Compile Include="src\*.cs" />
     <Compile Include="shared\WindowAccess.cs" />
     <Compile Include="shared\BuildInfo.cs" />
+    <Compile Include="shared\Language.cs" />
     <None Include="modules\LpcIO.bin" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="assets\OXP3AutoBypass.ico" LogicalName="Oxp3AutoBypass.AppIcon.ico" />
   </ItemGroup>

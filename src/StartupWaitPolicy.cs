@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace Oxp3AutoBypass
 {
@@ -38,7 +38,7 @@ namespace Oxp3AutoBypass
         public StartupWaitPolicy()
         {
             State = StartupWaitState.Idle;
-            Reason = "로그인 자동 시작 대기를 시작하지 않았습니다.";
+            Reason = AppLang.T(611,"로그인 자동 시작 대기를 시작하지 않았습니다.");
         }
 
         // Only an explicit new automatic session may call Begin again. Neither
@@ -51,9 +51,9 @@ namespace Oxp3AutoBypass
             readyAvailable = false;
             ResetOff();
             State = StartupWaitState.Waiting;
-            Reason = "로그인 초기화 대기 중: 최대 120초 동안 바이패스 OFF를 확인합니다.";
+            Reason = AppLang.T(612,"로그인 초기화 대기 중: 최대 120초 동안 바이패스 OFF를 확인합니다.");
             if (elapsed < TimeSpan.Zero)
-                Block("로그인 대기 시간 값이 유효하지 않아 자동 시작을 중단했습니다.");
+                Block(AppLang.T(613,"로그인 대기 시간 값이 유효하지 않아 자동 시작을 중단했습니다."));
         }
 
         public void Cancel(string reason)
@@ -65,7 +65,7 @@ namespace Oxp3AutoBypass
             ResetOff();
             State = StartupWaitState.Cancelled;
             Reason = String.IsNullOrWhiteSpace(reason) ?
-                "로그인 자동 시작 대기를 취소했습니다. 필요한 경우 직접 감시를 시작하세요." : reason.Trim();
+                AppLang.T(614,"로그인 자동 시작 대기를 취소했습니다. 필요한 경우 직접 감시를 시작하세요.") : reason.Trim();
         }
 
         public StartupWaitState Observe(ChargeSample sample, TimeSpan elapsed)
@@ -76,7 +76,7 @@ namespace Oxp3AutoBypass
 
             if (elapsed < TimeSpan.Zero || elapsed < lastObservedAt)
             {
-                Block("로그인 대기 시간이 역행해 자동 시작을 중단했습니다. 직접 상태를 확인하세요.");
+                Block(AppLang.T(615,"로그인 대기 시간이 역행해 자동 시작을 중단했습니다. 직접 상태를 확인하세요."));
                 return State;
             }
 
@@ -91,8 +91,8 @@ namespace Oxp3AutoBypass
                 readyAvailable = false;
                 ResetOff();
                 State = StartupWaitState.TimedOut;
-                Reason = "120초 안에 바이패스 OFF를 안정적으로 확인하지 못해 자동 시작을 중단했습니다. " +
-                    "OneXConsole 상태를 확인한 뒤 직접 감시를 시작하세요.";
+                Reason = AppLang.T(616,"120초 안에 바이패스 OFF를 안정적으로 확인하지 못해 자동 시작을 중단했습니다. ") +
+                    AppLang.T(617,"OneXConsole 상태를 확인한 뒤 직접 감시를 시작하세요.");
                 return State;
             }
 
@@ -106,8 +106,8 @@ namespace Oxp3AutoBypass
             if (sample.BypassMode == 1)
             {
                 ResetOff();
-                Reason = "로그인 초기화 대기 중: 기존 바이패스 ON을 변경하지 않고 OFF가 될 때까지 기다립니다. " +
-                    "대기는 시작부터 최대 120초입니다.";
+                Reason = AppLang.T(618,"로그인 초기화 대기 중: 기존 바이패스 ON을 변경하지 않고 OFF가 될 때까지 기다립니다. ") +
+                    AppLang.T(619,"대기는 시작부터 최대 120초입니다.");
                 return State;
             }
 
@@ -125,12 +125,12 @@ namespace Oxp3AutoBypass
             {
                 State = StartupWaitState.Ready;
                 readyAvailable = true;
-                Reason = "바이패스 OFF를 10초 이상 간격으로 2회 확인했습니다. 새 상태를 읽고 자동 감시 시작을 확인합니다.";
+                Reason = AppLang.T(620,"바이패스 OFF를 10초 이상 간격으로 2회 확인했습니다. 새 상태를 읽고 자동 감시 시작을 확인합니다.");
             }
             else
             {
-                Reason = "로그인 초기화 대기 중: 바이패스 OFF 확인 " + StableOffCount + "/" +
-                    StableOffRequired + ". 10초 이상 간격의 새 확인이 필요합니다.";
+                Reason = AppLang.T(621,"로그인 초기화 대기 중: 바이패스 OFF 확인 ") + StableOffCount + "/" +
+                    StableOffRequired + AppLang.T(622,". 10초 이상 간격의 새 확인이 필요합니다.");
             }
             return State;
         }
@@ -142,20 +142,22 @@ namespace Oxp3AutoBypass
             return true;
         }
 
-        private static string InvalidSampleReason(ChargeSample sample)
+        internal int RequiredLimit = ChargePolicy.DefaultTarget;
+
+        private string InvalidSampleReason(ChargeSample sample)
         {
             if (sample == null || !sample.ReadSucceeded)
-                return "기기 상태를 완전히 읽지 못해 로그인 자동 시작을 중단했습니다. 직접 상태를 확인하세요.";
+                return AppLang.T(623,"기기 상태를 완전히 읽지 못해 로그인 자동 시작을 중단했습니다. 직접 상태를 확인하세요.");
             if (sample.Ac != AcState.Connected && sample.Ac != AcState.Disconnected)
-                return "전원 연결 상태를 확인할 수 없어 로그인 자동 시작을 중단했습니다.";
+                return AppLang.T(624,"전원 연결 상태를 확인할 수 없어 로그인 자동 시작을 중단했습니다.");
             // The hardware adapter reports absent/unknown batteries as a failed
             // full read or an out-of-range percentage; neither is treated as 0%.
             if (sample.BatteryPercent < 0 || sample.BatteryPercent > 100)
-                return "배터리 잔량을 확인할 수 없어 로그인 자동 시작을 중단했습니다.";
-            if (sample.ChargeLimitPercent != 100)
-                return "충전 상한이 100%가 아니어서 로그인 자동 시작을 중단했습니다. OneXConsole 설정을 확인하세요.";
+                return AppLang.T(625,"배터리 잔량을 확인할 수 없어 로그인 자동 시작을 중단했습니다.");
+            if (sample.ChargeLimitPercent != RequiredLimit)
+                return AppLang.T(626,"충전 상한이 ") + RequiredLimit + AppLang.T(627,"%와 달라 로그인 자동 시작을 중단했습니다. OneXConsole 설정을 확인하세요.");
             if (sample.BypassMode != 0 && sample.BypassMode != 1)
-                return "지원하지 않는 바이패스 모드여서 로그인 자동 시작을 중단했습니다. OneXConsole 상태를 확인하세요.";
+                return AppLang.T(628,"지원하지 않는 바이패스 모드여서 로그인 자동 시작을 중단했습니다. OneXConsole 상태를 확인하세요.");
             return null;
         }
 

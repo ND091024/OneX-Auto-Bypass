@@ -17,9 +17,6 @@ namespace Oxp3AutoBypass
         // elevated updater calls it, and the target runs its normal quit path.
         internal static readonly uint UpdateExitMessage = RegisterWindowMessage("OXP3AutoBypass.UpdateExit.v1.0c382ce4-8e0e-4cb7-a2b4-b25b70c8ed58");
         internal const string ControllerMutex = @"Global\OXP3AutoBypass-v0.1";
-        internal const int HotkeyId = 0x4259;
-        internal const int WmHotkey = 0x0312;
-
         internal sealed class Target
         {
             internal IntPtr Window;
@@ -39,24 +36,10 @@ namespace Oxp3AutoBypass
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool ChangeWindowMessageFilterEx(IntPtr window, uint message, uint action, IntPtr changeFilter);
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool UnregisterHotKey(IntPtr window, int id);
         private delegate bool EnumWindowCallback(IntPtr window, IntPtr data);
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool EnumWindows(EnumWindowCallback callback, IntPtr data);
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool EnumChildWindows(IntPtr parent, EnumWindowCallback callback, IntPtr data);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-        private static extern int GetClassName(IntPtr window, StringBuilder name, int maximum);
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool IsWindowEnabled(IntPtr window);
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -69,9 +52,6 @@ namespace Oxp3AutoBypass
         [DllImport("kernel32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool CloseHandle(IntPtr handle);
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool AllowSetForegroundWindow(uint processId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr wParam,
             IntPtr lParam, uint flags, uint timeoutMilliseconds, out UIntPtr result);
@@ -80,33 +60,20 @@ namespace Oxp3AutoBypass
         private static extern bool ShowWindowAsync(IntPtr window, int command);
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool SetForegroundWindow(IntPtr window);
-        [DllImport("user32.dll")]
-        internal static extern IntPtr GetForegroundWindow();
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool IsWindowVisible(IntPtr window);
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool IsWindow(IntPtr window);
 
-        internal static string Register(IntPtr window, out bool hotkeyRegistered)
+        internal static string Register(IntPtr window)
         {
-            hotkeyRegistered = false;
             string result;
             if (ShowMessage == 0 || !SetProp(window, Marker, new IntPtr(1)) ||
                 !ChangeWindowMessageFilterEx(window, ShowMessage, 1, IntPtr.Zero))
                 result = "창 호출 등록 실패 (Windows 오류 " + Marshal.GetLastWin32Error() + ").";
             else result = "창 호출 도우미 사용 가능.";
-            // Ctrl + Alt + B, with repeat suppression. This registers a shortcut, not a keyboard hook.
-            hotkeyRegistered = RegisterHotKey(window, HotkeyId, 0x0002 | 0x0001 | 0x4000, 0x42);
-            return result + (hotkeyRegistered ? "  Ctrl+Alt+B: 창 열기 / 숨기기" :
-                "  Ctrl+Alt+B 등록 실패 (Windows 오류 " + Marshal.GetLastWin32Error() + ").");
+            return result + "  전역 단축키 없음 · 설정은 Open.exe로 다시 열기";
         }
 
-        internal static void Unregister(IntPtr window, bool hotkeyRegistered)
+        internal static void Unregister(IntPtr window)
         {
-            if (hotkeyRegistered) UnregisterHotKey(window, HotkeyId);
             RemoveProp(window, Marker);
             if (ShowMessage != 0) ChangeWindowMessageFilterEx(window, ShowMessage, 0, IntPtr.Zero);
         }
@@ -171,17 +138,9 @@ namespace Oxp3AutoBypass
             return pid == target.ProcessId;
         }
 
-        internal static bool ForegroundBelongsTo(uint processId)
-        {
-            uint foregroundPid;
-            GetWindowThreadProcessId(GetForegroundWindow(), out foregroundPid);
-            return foregroundPid == processId;
-        }
-
         internal static bool RequestShow(Target target, bool allowLegacy)
         {
             if (!IsSameWindow(target)) return false;
-            AllowSetForegroundWindow(target.ProcessId); // Best effort; foreground lock can still deny activation.
             if (target.UsesProtocol)
             {
                 UIntPtr reply;
@@ -191,13 +150,12 @@ namespace Oxp3AutoBypass
             else
             {
                 if (!allowLegacy) return false;
-                ShowWindowAsync(target.Window, 9); // SW_RESTORE. Used only for the verified legacy app during update.
+                ShowWindowAsync(target.Window, 4); // SW_SHOWNOACTIVATE. Used only for the verified legacy app during update.
             }
-            SetForegroundWindow(target.Window);
             return IsSameWindow(target);
         }
 
-        internal static bool RequestUpdateExit(Target target, string installedPath, bool old031)
+        internal static bool RequestUpdateExit(Target target, string installedPath)
         {
             if (!IsSameWindow(target) || !target.UsesProtocol ||
                 !MatchesExecutable(target.ProcessId, installedPath)) return false;
@@ -205,34 +163,8 @@ namespace Oxp3AutoBypass
             if (UpdateExitMessage != 0 &&
                 SendMessageTimeout(target.Window, UpdateExitMessage, IntPtr.Zero, IntPtr.Zero,
                     0x0002 | 0x0020, 1200, out reply) != IntPtr.Zero && reply.ToUInt64() == 1) return true;
-            if (!old031 || !RequestShow(target, false)) return false;
-
-            // 0.3.1 predates the quit message. Invoke only its unique native
-            // "프로그램 종료" button. No coordinates, simulated keyboard, or WM_CLOSE.
-            List<IntPtr> matches = new List<IntPtr>();
-            EnumChildWindows(target.Window, delegate(IntPtr child, IntPtr ignored)
-            {
-                uint pid; GetWindowThreadProcessId(child, out pid);
-                if (pid != target.ProcessId || !IsWindowEnabled(child) || !IsWindowVisible(child)) return true;
-                StringBuilder klass = new StringBuilder(256);
-                GetClassName(child, klass, klass.Capacity);
-                if (!klass.ToString().StartsWith("WindowsForms10.BUTTON.", StringComparison.OrdinalIgnoreCase)) return true;
-                StringBuilder title = new StringBuilder(128);
-                // GetWindowText cannot read cross-process control captions.
-                if (SendControlText(child, 0x000D, new IntPtr(title.Capacity), title,
-                    0x0002 | 0x0020, 400, out reply) != IntPtr.Zero &&
-                    title.ToString() == "프로그램 종료") matches.Add(child);
-                return true;
-            }, IntPtr.Zero);
-            if (matches.Count != 1 || !IsSameWindow(target)) return false;
-            uint buttonPid;
-            GetWindowThreadProcessId(matches[0], out buttonPid);
-            return buttonPid == target.ProcessId && SendMessageTimeout(matches[0], 0x00F5,
-                IntPtr.Zero, IntPtr.Zero, 0x0002 | 0x0020, 1200, out reply) != IntPtr.Zero;
+            // Older versions without exit IPC require an explicit manual exit.
+            return false;
         }
-
-        [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr SendControlText(IntPtr window, uint message, IntPtr maximum,
-            StringBuilder targetText, uint flags, uint timeoutMilliseconds, out UIntPtr result);
     }
 }

@@ -4,8 +4,8 @@
 
 **한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **문서 업데이트 · 2026-12-13**  
-> 앱 소개와 시작 안내를 8개 언어로 제공합니다. 앱 화면과 설치 파일은 그대로입니다.
+> **v0.3.8 · 2026-12-13**  
+> 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요. 전환 기준이 95%면 OneXConsole 상한도 95%로 맞추세요. 그 외 기준은 상한 100%가 필요합니다.
 
 # OneX Auto Bypass
 
@@ -24,18 +24,18 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.3.5 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
+**[v0.3.8 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
 
 ## 시작하기
 
 1. [지원 모델과 필수 조건](README_KO.md)을 확인하세요. 기존 설치를 업데이트한다면 먼저 업데이트 안내를 따르세요.
 2. ZIP 전체를 쓰기 가능한 새 폴더에 풀고 `Install.cmd`를 실행합니다. Windows에 있는 .NET Framework 컴파일러로 앱을 빌드하고 충전 기준 검사 후 설치를 시작합니다.
-3. **전환 잔량 (%)**에 50부터 100까지 정수를 입력하고 **기준 저장**을 누르세요. 기본값은 100%입니다.
-4. 예를 들어 80%를 지정하면 충전기가 연결된 상태에서 10초 이상의 간격으로 세 번 연속 80% 이상을 확인한 뒤 바이패스를 켭니다. 75% 이하로 떨어지거나 충전기를 분리하면 앱이 켠 바이패스를 해제합니다.
+3. **전환 잔량 (%)**에 50부터 100까지 정수를 입력하고 **기준 저장**을 누르세요. 기본값은 95%입니다.
+4. 예를 들어 95%를 지정하면 충전기가 연결된 상태에서 10초 이상의 간격으로 세 번 연속 95% 이상을 확인한 뒤 바이패스를 켭니다. 90% 이하로 떨어지거나 충전기를 분리하면 앱이 켠 바이패스를 해제합니다.
 
 ## 호환성
 
-- ONEXPLAYER 3는 제조사 WMI를 사용합니다. OneXConsole 충전 상한은 100%로 유지하세요.
+- ONEXPLAYER 3는 제조사 WMI를 사용합니다. 기본값 사용 시 OneXConsole 충전 상한도 95%로 설정하세요.
 - X2 Mini, APEX와 X2 Mini Pro는 조건부 실험 지원입니다. APEX와 X2 Mini Pro는 PawnIO 2.2.0과 OneXConsole 완전 종료가 필요합니다. OXP3와 X2 Mini에서는 PawnIO가 필요하지 않습니다.
 
 제조사 공식 앱이 아닙니다. 사용 전 모델과 펌웨어에 맞는 동작을 확인하세요. 기기에서 응답을 확인할 수 없는 경우 자동 제어를 중지하고 설명서의 복구 절차를 확인하세요.

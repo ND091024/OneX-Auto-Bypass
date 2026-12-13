@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -16,7 +16,9 @@ namespace Oxp3AutoBypass
         public string CalibratedFingerprint = "";
         public string CalibratedAtUtc = "";
         public string CalibratedProfileBinding = "";
-        public int TargetPercent = ChargePolicy.FullChargePercent;
+        public int TargetPercent = ChargePolicy.DefaultTarget;
+        public bool Matched95Migrated;
+        public bool ManualStartConfirmed037;
         public bool AutomaticOnLogin;
         // A crash marker is advisory only. A previous process is never trusted to own EC state.
         public bool LastSessionUnclean;
@@ -45,7 +47,7 @@ namespace Oxp3AutoBypass
             using (ProcessModule module = current.MainModule)
             {
                 if (module == null || String.IsNullOrWhiteSpace(module.FileName))
-                    throw new InvalidOperationException("현재 실행 파일의 경로를 확인하지 못했습니다.");
+                    throw new InvalidOperationException(AppLang.T(252,"현재 실행 파일의 경로를 확인하지 못했습니다."));
                 return Path.GetFullPath(module.FileName);
             }
         }
@@ -54,7 +56,7 @@ namespace Oxp3AutoBypass
         {
             using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
             {
-                if (identity.User == null) throw new InvalidOperationException("현재 Windows 계정 SID를 확인하지 못했습니다.");
+                if (identity.User == null) throw new InvalidOperationException(AppLang.T(253,"현재 Windows 계정 SID를 확인하지 못했습니다."));
                 return identity.User.Value;
             }
         }
@@ -65,15 +67,15 @@ namespace Oxp3AutoBypass
             // The loaded assembly version identifies this running process even
             // if a separately inspected file on disk has a different version.
             Assembly assembly = Assembly.GetEntryAssembly() ?? typeof(AppState).Assembly;
-            text.Append("실행 버전: ").Append(assembly.GetName().Version);
+            text.Append(AppLang.T(254,"실행 버전: ")).Append(assembly.GetName().Version);
             try
             {
-                text.Append(" | 파일 버전: ").Append(ReadFileVersion(CurrentExecutablePath));
-                text.AppendLine().Append("실행 파일: ").Append(CurrentExecutablePath);
+                text.Append(AppLang.T(255," | 파일 버전: ")).Append(ReadFileVersion(CurrentExecutablePath));
+                text.AppendLine().Append(AppLang.T(256,"실행 파일: ")).Append(CurrentExecutablePath);
             }
-            catch (Exception ex) { text.AppendLine().Append("실행 경로 확인 실패: ").Append(ex.Message); }
-            try { text.AppendLine().Append("현재 계정 SID: ").Append(userSid.Value); }
-            catch (Exception ex) { text.AppendLine().Append("현재 계정 SID 확인 실패: ").Append(ex.Message); }
+            catch (Exception ex) { text.AppendLine().Append(AppLang.T(257,"실행 경로 확인 실패: ")).Append(ex.Message); }
+            try { text.AppendLine().Append(AppLang.T(258,"현재 계정 SID: ")).Append(userSid.Value); }
+            catch (Exception ex) { text.AppendLine().Append(AppLang.T(259,"현재 계정 SID 확인 실패: ")).Append(ex.Message); }
             return text.ToString();
         }
 
@@ -85,13 +87,13 @@ namespace Oxp3AutoBypass
 
         private static string ReadFileVersion(string path)
         {
-            if (!File.Exists(path)) return "파일 없음";
+            if (!File.Exists(path)) return AppLang.T(260,"파일 없음");
             try
             {
                 FileVersionInfo info = FileVersionInfo.GetVersionInfo(path);
-                return String.IsNullOrWhiteSpace(info.FileVersion) ? "버전 정보 없음" : info.FileVersion;
+                return String.IsNullOrWhiteSpace(info.FileVersion) ? AppLang.T(261,"버전 정보 없음") : info.FileVersion;
             }
-            catch (Exception ex) { return "확인 실패: " + ex.Message; }
+            catch (Exception ex) { return AppLang.T(262,"확인 실패: ") + ex.Message; }
         }
 
         public static AppSettings Load()
@@ -156,7 +158,7 @@ namespace Oxp3AutoBypass
         public static string ReadStartupDescription()
         {
             object service = null, folder = null, task = null;
-            string taskName = "(현재 SID 확인 전)";
+            string taskName = AppLang.T(263,"(현재 SID 확인 전)");
             try
             {
                 taskName = TaskName;
@@ -167,11 +169,11 @@ namespace Oxp3AutoBypass
                 try { task = InvokeCom(folder, "GetTask", BindingFlags.InvokeMethod, taskName); }
                 catch (Exception ex)
                 {
-                    if (IsTaskNotFound(ex)) return "예약 작업: \\" + taskName + " — 미등록" +
-                        Environment.NewLine + "기본 설치 경로: " + InstalledExecutablePath;
+                    if (IsTaskNotFound(ex)) return AppLang.T(264,"예약 작업: \\") + taskName + AppLang.T(265," — 미등록") +
+                        Environment.NewLine + AppLang.T(266,"기본 설치 경로: ") + InstalledExecutablePath;
                     throw;
                 }
-                if (task == null) throw new InvalidOperationException("예약 작업 조회 결과가 없습니다.");
+                if (task == null) throw new InvalidOperationException(AppLang.T(267,"예약 작업 조회 결과가 없습니다."));
                 bool enabled = Convert.ToBoolean(InvokeCom(task, "Enabled", BindingFlags.GetProperty));
                 string xml = Convert.ToString(InvokeCom(task, "Xml", BindingFlags.GetProperty));
                 XmlDocument document = new XmlDocument();
@@ -184,12 +186,12 @@ namespace Oxp3AutoBypass
                 namespaces.AddNamespace("t", "http://schemas.microsoft.com/windows/2004/02/mit/task");
                 XmlNodeList actions = document.SelectNodes("/t:Task/t:Actions/*", namespaces);
                 StringBuilder text = new StringBuilder();
-                text.Append("예약 작업: \\").Append(taskName).Append(enabled ? " — 사용" : " — 사용 안 함");
-                text.AppendLine().Append("기본 설치 경로: ").Append(InstalledExecutablePath);
-                text.AppendLine().Append("설치된 파일 버전: ").Append(ReadFileVersion(InstalledExecutablePath));
+                text.Append(AppLang.T(264,"예약 작업: \\")).Append(taskName).Append(enabled ? AppLang.T(268," — 사용") : AppLang.T(269," — 사용 안 함"));
+                text.AppendLine().Append(AppLang.T(266,"기본 설치 경로: ")).Append(InstalledExecutablePath);
+                text.AppendLine().Append(AppLang.T(270,"설치된 파일 버전: ")).Append(ReadFileVersion(InstalledExecutablePath));
                 if (actions == null || actions.Count != 1 || actions[0].LocalName != "Exec")
                 {
-                    text.AppendLine().Append("작업 구성 확인 필요: 단일 실행 작업이 아닙니다. 자동 수정하지 않았습니다.");
+                    text.AppendLine().Append(AppLang.T(271,"작업 구성 확인 필요: 단일 실행 작업이 아닙니다. 자동 수정하지 않았습니다."));
                     return text.ToString();
                 }
                 XmlNode action = actions[0];
@@ -200,24 +202,24 @@ namespace Oxp3AutoBypass
                 bool currentPath = SameFullPath(command, CurrentExecutablePath);
                 bool expectedArguments = String.Equals(arguments.Trim(), "--auto", StringComparison.Ordinal);
                 bool expectedDirectory = SameFullPath(workingDirectory, Path.GetDirectoryName(InstalledExecutablePath));
-                text.AppendLine().Append("작업 실행 파일: ").Append(command);
-                text.AppendLine().Append("작업 인수: ").Append(String.IsNullOrEmpty(arguments) ? "(없음)" : arguments);
-                text.AppendLine().Append("작업 폴더: ").Append(String.IsNullOrEmpty(workingDirectory) ? "(없음)" : workingDirectory);
-                text.AppendLine().Append("설치 경로 일치: ").Append(expectedPath ? "예" : "아니오");
-                text.Append(" | 현재 실행 파일과 일치: ").Append(currentPath ? "예" : "아니오");
-                text.AppendLine().Append("자동 시작 인수 / 작업 폴더: ").Append(
-                    expectedArguments && expectedDirectory ? "일치" : "확인 필요");
+                text.AppendLine().Append(AppLang.T(272,"작업 실행 파일: ")).Append(command);
+                text.AppendLine().Append(AppLang.T(273,"작업 인수: ")).Append(String.IsNullOrEmpty(arguments) ? AppLang.T(274,"(없음)") : arguments);
+                text.AppendLine().Append(AppLang.T(275,"작업 폴더: ")).Append(String.IsNullOrEmpty(workingDirectory) ? AppLang.T(274,"(없음)") : workingDirectory);
+                text.AppendLine().Append(AppLang.T(276,"설치 경로 일치: ")).Append(expectedPath ? AppLang.T(277,"예") : AppLang.T(278,"아니오"));
+                text.Append(AppLang.T(279," | 현재 실행 파일과 일치: ")).Append(currentPath ? AppLang.T(277,"예") : AppLang.T(278,"아니오"));
+                text.AppendLine().Append(AppLang.T(280,"자동 시작 인수 / 작업 폴더: ")).Append(
+                    expectedArguments && expectedDirectory ? AppLang.T(281,"일치") : AppLang.T(282,"확인 필요"));
                 if (!expectedPath || !currentPath || !expectedArguments || !expectedDirectory)
-                    text.AppendLine().Append("다른 실행 경로 또는 설정이 감지됐습니다. Install.cmd로 설치한 본체에서 자동 시작 설정을 확인하세요.");
+                    text.AppendLine().Append(AppLang.T(283,"다른 실행 경로 또는 설정이 감지됐습니다. Install.cmd로 설치한 본체에서 자동 시작 설정을 확인하세요."));
                 return text.ToString();
             }
             catch (Exception ex)
             {
                 Exception cause = UnwrapInvocation(ex);
-                string kind = cause.HResult == unchecked((int)0x80070005) ? "권한 없음" : "조회 오류";
-                return "예약 작업: \\" + taskName + " — " + kind + " (0x" + cause.HResult.ToString("X8") + ")" +
+                string kind = cause.HResult == unchecked((int)0x80070005) ? AppLang.T(284,"권한 없음") : AppLang.T(285,"조회 오류");
+                return AppLang.T(264,"예약 작업: \\") + taskName + " — " + kind + " (0x" + cause.HResult.ToString("X8") + ")" +
                     Environment.NewLine + cause.Message + Environment.NewLine +
-                    "작업이 없다는 뜻이 아닙니다. 예약 작업을 변경하지 않았습니다.";
+                    AppLang.T(286,"작업이 없다는 뜻이 아닙니다. 예약 작업을 변경하지 않았습니다.");
             }
             finally
             {
@@ -286,7 +288,7 @@ namespace Oxp3AutoBypass
             string installed = InstalledExecutablePath;
             if (enabled && !String.Equals(Path.GetFullPath(executable), Path.GetFullPath(installed),
                 StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("자동 시작은 Install.cmd로 Program Files에 설치한 뒤 설정하세요.");
+                throw new InvalidOperationException(AppLang.T(287,"자동 시작은 Install.cmd로 Program Files에 설치한 뒤 설정하세요."));
             if (!enabled)
             {
                 DeleteTaskIfExists();

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -32,9 +32,9 @@ namespace Oxp3AutoBypass
                 profile.BypassRegister != Type1Protocol.BypassRegister ||
                 !Object.ReferenceEquals(profile,
                     DeviceProfiles.Resolve("ONE-NETBOOK", profile.BoardProduct, 1)))
-                throw new InvalidOperationException("이 기종에 Type 1 충전 경로를 적용할 수 없습니다.");
+                throw new InvalidOperationException(AppLang.T(596,"이 기종에 Type 1 충전 경로를 적용할 수 없습니다."));
             if (!Environment.Is64BitProcess)
-                throw new PlatformNotSupportedException("Type 1 경로는 64비트 Windows에서만 실행할 수 있습니다.");
+                throw new PlatformNotSupportedException(AppLang.T(597,"Type 1 경로는 64비트 Windows에서만 실행할 수 있습니다."));
             Profile = profile;
             try
             {
@@ -43,7 +43,7 @@ namespace Oxp3AutoBypass
                     IntPtr.Zero, 3, 0x00000080, IntPtr.Zero);
                 if (handle == null || handle.IsInvalid)
                     throw new Win32Exception(Marshal.GetLastWin32Error(),
-                        "기존 PawnIO 장치를 열지 못했습니다. 이 앱은 드라이버를 설치하거나 시작하지 않습니다.");
+                        AppLang.T(598,"기존 PawnIO 장치를 열지 못했습니다. 이 앱은 드라이버를 설치하거나 시작하지 않습니다."));
 
                 byte[] version = new byte[4];
                 uint returned = Ioctl(Type1PawnWire.VersionControl, null, version, "VERSION");
@@ -52,7 +52,7 @@ namespace Oxp3AutoBypass
 
                 mutex = new NativeBusMutex();
                 protocol = new Type1Protocol(new ModulePorts(this), new Type1BusLock(mutex));
-                Description = "PawnIO 2.2.0 / signed LpcIO 0.2.12 / 4E:4F / EC 04E5:04E6 (실험적)";
+                Description = AppLang.T(599,"PawnIO 2.2.0 / signed LpcIO 0.2.12 / 4E:4F / EC 04E5:04E6 (실험적)");
             }
             catch { Dispose(); throw; }
         }
@@ -64,22 +64,22 @@ namespace Oxp3AutoBypass
             using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 if (stream.Length != ModuleLength)
-                    throw new IOException("LpcIO 모듈 크기가 검증된 패키지와 다릅니다.");
+                    throw new IOException(AppLang.T(600,"LpcIO 모듈 크기가 검증된 패키지와 다릅니다."));
                 int offset = 0;
                 while (offset < module.Length)
                 {
                     int read = stream.Read(module, offset, module.Length - offset);
-                    if (read == 0) throw new EndOfStreamException("LpcIO 모듈을 끝까지 읽지 못했습니다.");
+                    if (read == 0) throw new EndOfStreamException(AppLang.T(601,"LpcIO 모듈을 끝까지 읽지 못했습니다."));
                     offset += read;
                 }
                 if (stream.ReadByte() != -1)
-                    throw new IOException("읽는 동안 LpcIO 모듈 크기가 변경됐습니다.");
+                    throw new IOException(AppLang.T(602,"읽는 동안 LpcIO 모듈 크기가 변경됐습니다."));
             }
             using (SHA256 sha = SHA256.Create())
             {
                 string actual = BitConverter.ToString(sha.ComputeHash(module)).Replace("-", "");
                 if (!String.Equals(actual, ModuleHash, StringComparison.Ordinal))
-                    throw new IOException("LpcIO 모듈 SHA-256이 검증된 파일과 다릅니다.");
+                    throw new IOException(AppLang.T(603,"LpcIO 모듈 SHA-256이 검증된 파일과 다릅니다."));
             }
             return module;
         }
@@ -107,7 +107,7 @@ namespace Oxp3AutoBypass
         public void WriteBypass(byte mode)
         {
             if (mode != 0 && mode != 1)
-                throw new ArgumentOutOfRangeException("mode", "바이패스 값은 0 또는 1만 허용됩니다.");
+                throw new ArgumentOutOfRangeException("mode", AppLang.T(604,"바이패스 값은 0 또는 1만 허용됩니다."));
             lock (instanceSync)
             {
                 RequireOpen();
@@ -127,7 +127,7 @@ namespace Oxp3AutoBypass
             uint returned;
             if (!DeviceIoControl(handle, code, input, input == null ? 0u : (uint)input.Length,
                 output, output == null ? 0u : (uint)output.Length, out returned, IntPtr.Zero))
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "PawnIO " + operation + " 실패");
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "PawnIO " + operation + AppLang.T(100," 실패"));
             return returned;
         }
 

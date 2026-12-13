@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Globalization;
 
@@ -18,7 +18,7 @@ namespace Oxp3AutoBypass
         public void Reset()
         {
             hasBaseline = false;
-            Summary = "본체 자원: 창을 연 뒤 측정합니다.";
+            Summary = AppLang.T(605,"본체 자원: 창을 연 뒤 측정합니다.");
         }
 
         public void Sample()
@@ -31,15 +31,15 @@ namespace Oxp3AutoBypass
                 using (Process process = Process.GetCurrentProcess())
                 {
                     TimeSpan cpu = process.TotalProcessorTime;
-                    string cpuText = "측정 중";
+                    string cpuText = AppLang.T(606,"측정 중");
                     if (hasBaseline && elapsed > 0)
                     {
                         double percent = 100.0 * (cpu - previousCpu).TotalSeconds / elapsed /
                             Math.Max(1, Environment.ProcessorCount);
                         cpuText = Math.Max(0, Math.Min(100, percent)).ToString("0.00", CultureInfo.InvariantCulture) + "%";
                     }
-                    Summary = "본체 자원: CPU " + cpuText + " | 작업 집합 " + Mib(process.WorkingSet64) +
-                        " MiB | 전용 메모리 " + Mib(process.PrivateMemorySize64) + " MiB";
+                    Summary = AppLang.T(607,"본체 자원: CPU ") + cpuText + AppLang.T(608," | 작업 집합 ") + Mib(process.WorkingSet64) +
+                        AppLang.T(609," MiB | 전용 메모리 ") + Mib(process.PrivateMemorySize64) + " MiB";
                     previousCpu = cpu;
                     previousTimestamp = now;
                     hasBaseline = true;
@@ -48,7 +48,7 @@ namespace Oxp3AutoBypass
             catch (Exception ex)
             {
                 hasBaseline = false;
-                Summary = "본체 자원 측정 실패: " + ex.Message;
+                Summary = AppLang.T(610,"본체 자원 측정 실패: ") + ex.Message;
             }
         }
 

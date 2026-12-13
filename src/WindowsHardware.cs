@@ -1,4 +1,4 @@
-// OXP3 Auto Bypass 0.1.0. See README_KO.md and NOTICE.md.
+﻿// OXP3 Auto Bypass 0.1.0. See README_KO.md and NOTICE.md.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -72,9 +72,9 @@ namespace Oxp3AutoBypass
         {
             return "Board: " + Manufacturer + " / " + Product + " / " + BoardVersion +
                 Environment.NewLine + "System: " + SystemModel + Environment.NewLine + "BIOS: " + Bios +
-                Environment.NewLine + (Profile == null ? "지원 목록 밖의 기종" :
-                    "기종: " + Profile.DisplayName + " | " + (Profile.Experimental ? "실험 지원 · 실기 미검증" : "기존 지원") +
-                    " | " + (Profile.Transport == DeviceTransport.VendorWmi ? "제조사 WMI" : "PawnIO Type 1"));
+                Environment.NewLine + (Profile == null ? AppLang.T(641,"지원 목록 밖의 기종") :
+                    AppLang.T(642,"기종: ") + Profile.DisplayName + " | " + (Profile.Experimental ? AppLang.T(643,"실험 지원 · 실기 미검증") : AppLang.T(644,"기존 지원")) +
+                    " | " + (Profile.Transport == DeviceTransport.VendorWmi ? AppLang.T(645,"제조사 WMI") : "PawnIO Type 1"));
         }
     }
 
@@ -100,7 +100,7 @@ namespace Oxp3AutoBypass
         {
             Device = device;
             if (Device == null || !Device.Supported || Device.Profile == null)
-                throw new InvalidOperationException("지원 기종 확인 실패. EC에는 접근하지 않았습니다.\r\n" + Device);
+                throw new InvalidOperationException(AppLang.T(646,"지원 기종 확인 실패. EC에는 접근하지 않았습니다.\r\n") + Device);
             try
             {
                 // No fallback between transports. A similarly named board or an
@@ -109,9 +109,9 @@ namespace Oxp3AutoBypass
                     transport = new WmiChargeTransport(Device.Profile);
                 else if (Device.Profile.Transport == DeviceTransport.OemType1)
                     transport = new PawnIoTransport(Device.Profile);
-                else throw new InvalidOperationException("알 수 없는 기종 제어 방식입니다.");
+                else throw new InvalidOperationException(AppLang.T(647,"알 수 없는 기종 제어 방식입니다."));
                 MethodDescription = "Profile: " + Device.Profile.Binding + Environment.NewLine +
-                    "검증 근거: " + Device.Profile.EvidenceStatus + Environment.NewLine +
+                    AppLang.T(648,"검증 근거: ") + Device.Profile.EvidenceStatus + Environment.NewLine +
                     transport.Description;
             }
             catch { Dispose(); throw; }
@@ -133,15 +133,15 @@ namespace Oxp3AutoBypass
                     // call is not hidden behind an earlier power snapshot.
                     SystemPowerStatus power;
                     if (!GetSystemPowerStatus(out power))
-                        throw new InvalidOperationException("Windows 전원 상태를 읽지 못했습니다.");
+                        throw new InvalidOperationException(AppLang.T(649,"Windows 전원 상태를 읽지 못했습니다."));
                     sample.Ac = power.AcLineStatus == 1 ? AcState.Connected :
                         (power.AcLineStatus == 0 ? AcState.Disconnected : AcState.Unknown);
                     sample.BatteryPercent = power.BatteryLifePercent <= 100 ? power.BatteryLifePercent : -1;
                     if (power.BatteryFlag == 255 || (power.BatteryFlag & 128) != 0)
-                        throw new InvalidOperationException("배터리를 확인할 수 없습니다.");
+                        throw new InvalidOperationException(AppLang.T(650,"배터리를 확인할 수 없습니다."));
                     if (sample.Ac == AcState.Unknown || sample.BatteryPercent < 0 ||
                         sample.ChargeLimitPercent > 100)
-                        throw new InvalidOperationException("유효한 전원 / 충전 상한을 확인하지 못했습니다.");
+                        throw new InvalidOperationException(AppLang.T(651,"유효한 전원 / 충전 상한을 확인하지 못했습니다."));
                     sample.TimestampUtc = DateTime.UtcNow;
                     sample.ReadSucceeded = true;
                     return new HardwareReading { Sample = sample, Error = "", WindowsCharging = (power.BatteryFlag & 8) != 0 };
