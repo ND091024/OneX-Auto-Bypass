@@ -1,4 +1,10 @@
+<p align="center">
+  <img src="assets/readme-banner.png" width="100%" alt="OneX Auto Bypass">
+</p>
+
 # OneX Auto Bypass
+
+충전기가 연결된 지원 기기에서 설정한 배터리 잔량에 도달하면 바이패스 전원을 켜는 Windows 11 x64용 개인 제작 유틸리티입니다.
 
 **대상 기기 | 395+ · 388 · G3E 탑재 ONEXPLAYER 중 아래 4개 모델**
 
@@ -12,8 +18,6 @@
 > 제조사의 공식 제품이 아닌 개인 제작 도구입니다. 설치자는 기기와의 호환성을 확인하고 중요한 데이터를 백업한 뒤 설치 여부를 직접 결정하세요. 모든 환경에서의 정상 동작은 보장되지 않습니다.
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
-
-충전기가 연결된 지원 기기에서 설정한 배터리 잔량에 도달하면 바이패스 전원을 켜는 Windows 11 x64용 개인 제작 유틸리티입니다.
 
 **[v0.3.5 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
 
