@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>OXP3 Auto Bypass</title>
+  <desc>A mint battery with a lightning cutout on a dark navy rounded tile.</desc>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#13283F"/>
+  <rect x="9.5" y="9.5" width="237" height="237" rx="50.5" fill="none" stroke="#345062" stroke-width="3"/>
+  <g fill="#5AE2C0">
+    <rect x="44" y="80" width="150" height="96" rx="19"/>
+    <rect x="190" y="110" width="22" height="36" rx="6"/>
+  </g>
+  <path d="M133 93 103 135h20l-8 28 34-45h-21z" fill="#13283F"/>
+</svg>

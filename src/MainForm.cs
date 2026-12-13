@@ -1,0 +1,1004 @@
+using System;
+using System.Drawing;
+using System.IO;
+using System.Diagnostics;
+using System.Security.Principal;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace Oxp3AutoBypass
+{
+    internal sealed class MainForm : Form
+    {
+        private WindowsHardware hardware;
+        private DeviceIdentity detectedDevice;
+        private readonly NumericUpDown targetInput = new NumericUpDown();
+        private readonly Button saveTarget = new Button();
+        private readonly ChargePolicy policy = new ChargePolicy();
+        private readonly StartupWaitPolicy startupWait = new StartupWaitPolicy();
+        private readonly Stopwatch startupClock = Stopwatch.StartNew();
+        // Only the serialized worker touches startupWait. UI power/exit events invalidate its epoch.
+        private int startupCancellationGeneration;
+        private int startupWaitGeneration;
+        private TimeSpan startupDeadline;
+        private bool startupWaitActive;
+        private bool autoHideRequested;
+        private string startupReport = "로그인 자동 시작으로 실행되지 않았습니다.";
+        private string startupTaskDescription = "예약 작업 정보 확인 전";
+        private readonly AppSettings settings;
+        private readonly bool autoLaunch;
+        private readonly bool previousUnclean;
+        private HardwareReading latest;
+        private bool busy;
+        private bool startupQueued;
+        private volatile bool exiting;
+        private bool exitReady;
+        private bool finishingExit;
+        private bool explicitExit;
+        private bool showRequested;
+        private bool hotkeyRegistered;
+        private string windowAccessStatus = "창 호출 준비 중";
+        private bool runIntent;
+        private bool resumeWanted;
+        private volatile bool suspendPending;
+        private volatile bool resumePending;
+        private int calibrationStep;
+        private string calibrationFingerprint;
+        private string calibrationBinding;
+        private string message = "읽기 전용 진단을 준비합니다.";
+        private string lastLoggedMessage;
+        private string lastWriteReport = "이번 실행에서 자동 전환을 시도하지 않았습니다.";
+        private string lastConsoleReport = "아직 대조하지 않았습니다. ‘콘솔 표시 대조’를 누르세요.";
+        private readonly string consolePath = ConsoleState.DefaultPath;
+        private string lastConsoleError = "";
+        private readonly string consoleLease = Path.Combine(AppState.Folder, "console-sync.db");
+        private string syncReport = "";
+        private bool? retryConsoleMode;
+        private int retriesLeft;
+        private TimeSpan nextConsoleCheck;
+        private readonly ProcessDiagnostics resources = new ProcessDiagnostics();
+        private Icon appIcon;
+        private Icon trayIcon;
+        private ContextMenuStrip trayMenu;
+        private bool uiResourcesDisposed;
+        private readonly Label deviceLabel = new Label();
+        private readonly Label valuesLabel = new Label();
+        private readonly Label calibrationLabel = new Label();
+        private readonly Label statusLabel = new Label();
+        private readonly TextBox details = new TextBox();
+        private readonly Button refreshButton = new Button();
+        private readonly Button calibrateButton = new Button();
+        private readonly Button startButton = new Button();
+        private readonly Button stopButton = new Button();
+        private readonly Button startupButton = new Button();
+        private readonly Button consoleButton = new Button();
+        private readonly NotifyIcon tray = new NotifyIcon();
+        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+
+        public MainForm(bool auto)
+        {
+            autoLaunch = auto;
+            settings = AppState.Load();
+            if (settings.TargetPercent < ChargePolicy.MinimumTarget || settings.TargetPercent > ChargePolicy.FullChargePercent)
+                settings.TargetPercent = ChargePolicy.FullChargePercent;
+            policy.SetTarget(settings.TargetPercent);
+            previousUnclean = settings.LastSessionUnclean;
+            settings.LastSessionUnclean = true;
+            AppState.Save(settings);
+            Text = "OneX Auto Bypass " + BuildInfo.Version + " — Ctrl+Alt+B로 열기 / 숨기기";
+            Font = new Font("Malgun Gothic", 10F);
+            ClientSize = new Size(900, 710);
+            MinimumSize = new Size(850, 710);
+            StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            BuildUi();
+            VisibleChanged += delegate { UpdateUi(); };
+            Resize += delegate { if (WindowState == FormWindowState.Minimized) resources.Reset(); else UpdateUi(); };
+            timer.Interval = 10000;
+            timer.Tick += async delegate { if (!busy && !exiting) await Work(Poll); };
+            FormClosing += OnFormClosing;
+        }
+
+        protected override void SetVisibleCore(bool value)
+        {
+            if (value && !startupQueued)
+            {
+                startupQueued = true;
+                if (!IsHandleCreated) CreateHandle();
+                BeginInvoke(new Action(InitializeController));
+            }
+            base.SetVisibleCore(value && (!autoLaunch || showRequested));
+        }
+
+        private async void InitializeController()
+        {
+            if (IsDisposed || Disposing || exiting) return;
+            await Work(delegate
+            {
+                startupTaskDescription = AppState.ReadStartupDescription();
+                AppState.Log("STARTUP_TASK " + startupTaskDescription);
+                Connect();
+                ReadLatest();
+                message = !latest.Sample.ReadSucceeded ? "기기 읽기 실패: " + latest.Error :
+                    previousUnclean ? "이전 실행이 정상 종료되지 않았습니다. 기기 상태를 확인한 뒤 수동으로 시작하세요." :
+                    "기기 확인 완료. 현재 상태에서 자동 감시를 시작할 수 있습니다.";
+                if (IsConsoleSyncDevice() && File.Exists(consoleLease) && latest.Sample.ReadSucceeded && latest.Sample.BypassMode == 0)
+                    SyncConsole(false, true);
+                BeginAutomaticStart();
+            });
+            if (!IsDisposed && !Disposing && !exiting) timer.Start();
+        }
+
+        private void BuildUi()
+        {
+            TableLayoutPanel root = new TableLayoutPanel();
+            root.Dock = DockStyle.Fill; root.Padding = new Padding(18); root.ColumnCount = 1; root.RowCount = 9;
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+            Label heading = new Label { Text = "바이패스 자동 전환", Dock = DockStyle.Fill,
+                Font = new Font(Font.FontFamily, 16F, FontStyle.Bold) };
+            FlowLayoutPanel top = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
+            heading.AutoSize = true;
+            top.Controls.Add(heading);
+            top.Controls.Add(new Label { Text = "전환 잔량 (%)", AutoSize = true, Margin = new Padding(16, 6, 4, 3) });
+            targetInput.Minimum = ChargePolicy.MinimumTarget;
+            targetInput.Maximum = ChargePolicy.FullChargePercent;
+            targetInput.Value = policy.TargetPercent;
+            targetInput.Width = 72;
+            top.Controls.Add(targetInput);
+            ConfigureButton(saveTarget, "기준 저장", async delegate {
+                int value = (int)targetInput.Value;
+                await Work(delegate {
+                    int previous = settings.TargetPercent;
+                    settings.TargetPercent = value;
+                    try { AppState.Save(settings); }
+                    catch { settings.TargetPercent = previous; throw; }
+                    policy.SetTarget(value);
+                    message = "전환 기준 저장: " + value + "% 이상 ON / " + policy.ReleasePercent + "% 이하 해제";
+                    AppState.Log(message);
+                });
+            });
+            top.Controls.Add(saveTarget);
+            root.Controls.Add(top, 0, 0);
+            deviceLabel.Dock = DockStyle.Fill; root.Controls.Add(deviceLabel, 0, 1);
+            valuesLabel.Dock = DockStyle.Fill; valuesLabel.Font = new Font(Font.FontFamily, 12F, FontStyle.Bold);
+            root.Controls.Add(valuesLabel, 0, 2);
+            calibrationLabel.Dock = DockStyle.Fill; root.Controls.Add(calibrationLabel, 0, 3);
+            FlowLayoutPanel calibrationButtons = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            ConfigureButton(refreshButton, "읽기 / 다시 연결", async delegate { await Work(delegate {
+                CancelAutomaticStart("사용자가 다시 연결하여 자동 시작 대기를 취소했습니다.");
+                Connect(); ReadLatest();
+                message = latest.Sample.ReadSucceeded ? "읽기 완료. 배터리 설정을 변경하지 않았습니다." : "기기 읽기 실패: " + latest.Error; }); });
+            ConfigureButton(calibrateButton, "현재 OFF 확인 (1/3)", async delegate { await Work(Calibrate); });
+            ConfigureButton(consoleButton, "콘솔 표시 대조", async delegate
+            {
+                string comparison = null;
+                await Work(delegate { comparison = CompareConsoleState(); });
+                if (!String.IsNullOrEmpty(comparison) && !exiting)
+                    MessageBox.Show(this, comparison, "OneXConsole 표시 대조", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            });
+            calibrationButtons.Controls.Add(refreshButton); calibrationButtons.Controls.Add(calibrateButton);
+            calibrationButtons.Controls.Add(consoleButton);
+            root.Controls.Add(calibrationButtons, 0, 4);
+            statusLabel.Dock = DockStyle.Fill; statusLabel.ForeColor = Color.FromArgb(25, 76, 105);
+            statusLabel.Font = new Font(Font.FontFamily, 11F, FontStyle.Bold); root.Controls.Add(statusLabel, 0, 5);
+            root.RowStyles[5].Height = Math.Max(78, 3 * statusLabel.Font.Height + statusLabel.Margin.Vertical + 8);
+            FlowLayoutPanel controls = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            ConfigureButton(startButton, "자동 감시 시작", async delegate { await Work(StartMonitoring); });
+            ConfigureButton(stopButton, "자동 감시 중지", async delegate { await Work(StopMonitoring); });
+            ConfigureButton(startupButton, "로그인 자동 시작 켜기", async delegate
+            {
+                await Work(delegate
+                {
+                    bool enable = !settings.AutomaticOnLogin;
+                    if (!enable) CancelAutomaticStart("로그인 자동 시작을 꺼서 이번 자동 시작 대기도 취소했습니다.");
+                    if (enable && (!IsCalibrated() || policy.Status != PolicyStatus.Monitoring))
+                        throw new InvalidOperationException("최초 확인을 마치고 자동 감시를 시작한 뒤 등록하세요.");
+                    AppState.SetStartup(enable);
+                    settings.AutomaticOnLogin = enable; AppState.Save(settings);
+                    startupTaskDescription = AppState.ReadStartupDescription();
+                    AppState.Log("STARTUP_TASK " + startupTaskDescription);
+                    message = enable ? "현재 Windows 계정의 로그인 자동 시작을 등록했습니다." : "로그인 자동 시작을 해제했습니다.";
+                });
+            });
+            controls.Controls.Add(startButton); controls.Controls.Add(stopButton); controls.Controls.Add(startupButton);
+            root.Controls.Add(controls, 0, 6);
+            details.Dock = DockStyle.Fill; details.Multiline = true; details.ReadOnly = true;
+            details.ScrollBars = ScrollBars.Vertical; root.Controls.Add(details, 0, 7);
+            FlowLayoutPanel footer = new FlowLayoutPanel { Dock = DockStyle.Fill };
+            Button logs = new Button(); ConfigureButton(logs, "로그 파일 열기", delegate { OpenLog(); });
+            Button copy = new Button(); ConfigureButton(copy, "진단 내용 복사", delegate { CopyDiagnostics(); });
+            Button hide = new Button(); ConfigureButton(hide, "창 숨기기 · 감시 유지", delegate { HideToTray(); });
+            Button quit = new Button(); ConfigureButton(quit, "프로그램 종료", delegate { RequestExit(); });
+            footer.Controls.Add(logs); footer.Controls.Add(copy); footer.Controls.Add(hide); footer.Controls.Add(quit);
+            root.Controls.Add(footer, 0, 8); Controls.Add(root);
+            using (Stream iconStream = typeof(MainForm).Assembly.GetManifestResourceStream("Oxp3AutoBypass.AppIcon.ico"))
+            {
+                if (iconStream == null) throw new InvalidOperationException("앱 아이콘 리소스를 찾지 못했습니다.");
+                appIcon = new Icon(iconStream);
+            }
+            Icon = appIcon;
+            trayIcon = new Icon(appIcon, SystemInformation.SmallIconSize);
+            tray.Icon = trayIcon; tray.Text = "OneX Auto Bypass"; tray.Visible = true;
+            trayMenu = new ContextMenuStrip();
+            trayMenu.Items.Add("창 열기", null, delegate { ShowWindow(); });
+            trayMenu.Items.Add("로그 파일 열기", null, delegate { OpenLog(); });
+            trayMenu.Items.Add("진단 내용 복사", null, delegate { CopyDiagnostics(); });
+            trayMenu.Items.Add("종료", null, delegate { RequestExit(); }); tray.ContextMenuStrip = trayMenu;
+            tray.DoubleClick += delegate { ShowWindow(); };
+        }
+
+        private static void ConfigureButton(Button b, string text, EventHandler click)
+        {
+            b.Text = text; b.AutoSize = true; b.MinimumSize = new Size(115, 32);
+            b.Margin = new Padding(0, 0, 8, 0); b.Click += click;
+        }
+
+        private void HideToTray() { Hide(); resources.Reset(); AppState.Log("WINDOW_HIDDEN (monitoring unchanged)"); }
+
+        private void ShowWindow()
+        {
+            if (exiting || exitReady) return;
+            showRequested = true;
+            Show(); WindowState = FormWindowState.Normal; BringToFront(); Activate();
+            bool foreground = WindowAccess.SetForegroundWindow(Handle);
+            AppState.Log("WINDOW_SHOW foreground=" + foreground + " (monitoring unchanged)");
+            UpdateUi();
+        }
+
+        private void OpenLog()
+        {
+            try
+            {
+                AppState.Log("DIAGNOSTIC_REQUEST" + Environment.NewLine + BuildDiagnosticText());
+                if (!File.Exists(AppState.LogPath))
+                    throw new IOException("로그 파일을 만들거나 찾지 못했습니다.\r\n" + AppState.LastLogError);
+                Process.Start(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe"),
+                    "\"" + AppState.LogPath + "\"");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "로그 파일을 열지 못했습니다.\r\n" + AppState.LogPath + "\r\n\r\n" +
+                    ex.Message + "\r\n\r\n‘진단 내용 복사’를 눌러 표시 내용을 공유해 주세요.",
+                    "OneX Auto Bypass", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            UpdateUi();
+        }
+
+        private void CopyDiagnostics()
+        {
+            try
+            {
+                Clipboard.SetText("OneX Auto Bypass " + BuildInfo.Version + Environment.NewLine +
+                    (detectedDevice == null ? "기기 식별 없음" : detectedDevice.ToString()) + Environment.NewLine +
+                    BuildDiagnosticText());
+                MessageBox.Show(this, "진단 내용을 복사했습니다. 대화창에 붙여 넣어 주세요.\r\n" +
+                    "로그 파일이 없어도 현재 읽기 결과와 저장 경로를 확인할 수 있습니다.", "OneX Auto Bypass");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "복사하지 못했습니다: " + ex.Message +
+                    "\r\n앱의 진단 내용이 보이도록 화면을 촬영해 주세요.", "OneX Auto Bypass");
+            }
+        }
+
+        private string BuildDiagnosticText()
+        {
+            string reading = "최근 기기 읽기: 아직 없음";
+            HardwareReading snapshot = latest;
+            if (snapshot != null)
+            {
+                ChargeSample s = snapshot.Sample;
+                reading = "최근 기기 읽기: " + s.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") +
+                    (s.ReadSucceeded ? " 성공" : " 실패 — 현재 상태 미확인") +
+                    " | 배터리=" + s.BatteryPercent + "% AC=" + s.Ac + " EC=" + s.BypassMode +
+                    " 충전 상한=" + s.ChargeLimitPercent + "%";
+            }
+            return AppState.RuntimeDescription + Environment.NewLine +
+                startupTaskDescription + Environment.NewLine +
+                "이번 로그인 자동 시작: " + startupReport + Environment.NewLine +
+                "이전 실행 비정상 종료 기록: " + previousUnclean + Environment.NewLine +
+                "지원 대상: APEX / OXP3 / X2 Mini / X2 Mini Pro" + Environment.NewLine +
+                (hardware == null ? "제어 경로: 연결되지 않음" : hardware.MethodDescription) + Environment.NewLine +
+                "보정 프로필: " + (IsCalibrated() ? "현재 기기와 일치" : "최초 확인 필요") + Environment.NewLine +
+                "로그 파일: " + AppState.LogPath + Environment.NewLine +
+                (String.IsNullOrEmpty(AppState.LastLogError) ? "로그 저장: 최근 기록 성공" :
+                    "로그 저장 실패: " + AppState.LastLogError) + Environment.NewLine +
+                "정책 상태: " + policy.Status + " | 앱이 켠 ON 소유: " + policy.OwnsBypass + Environment.NewLine +
+                (policy.Status == PolicyStatus.Paused ? "일시 중지된 당시 사유: " : "정책 설명: ") +
+                    policy.StatusReason + Environment.NewLine + reading + Environment.NewLine +
+                "최근 전환: " + lastWriteReport + Environment.NewLine +
+                "백그라운드 동기화: " + syncReport + Environment.NewLine + "콘솔 DB: " + consolePath + Environment.NewLine +
+                "최근 저장 오류: " + (lastConsoleError.Length == 0 ? "없음" : lastConsoleError) + Environment.NewLine + "OneXConsole 대조: " + lastConsoleReport + Environment.NewLine + resources.Summary + Environment.NewLine +
+                "자원 수치는 본체만 포함합니다. 창이 보일 때만 갱신하며 CPU는 전체 논리 CPU 기준의 평균입니다." + Environment.NewLine +
+                windowAccessStatus + Environment.NewLine + "X: 창 숨기기 / 프로그램 종료: 감시 종료" + Environment.NewLine +
+                (snapshot == null || String.IsNullOrEmpty(snapshot.Error) ? "" : "읽기 오류: " + snapshot.Error + Environment.NewLine) +
+                (busy ? "현재 기기 작업 처리 중입니다. 최근 완료한 읽기 결과를 표시합니다." : DisplayedStatus()) +
+                Environment.NewLine + "최근 작업 안내 기록: " + message;
+        }
+
+        private void RequestExit()
+        {
+            Interlocked.Increment(ref startupCancellationGeneration);
+            explicitExit = true; Close();
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            windowAccessStatus = WindowAccess.Register(Handle, out hotkeyRegistered);
+            AppState.Log("WINDOW_ACCESS " + windowAccessStatus);
+        }
+
+        protected override void OnHandleDestroyed(EventArgs e)
+        {
+            WindowAccess.Unregister(Handle, hotkeyRegistered);
+            hotkeyRegistered = false;
+            base.OnHandleDestroyed(e);
+        }
+
+        private async Task Work(Action action)
+        {
+            if (busy) return;
+            busy = true; UpdateUi();
+            try { await Task.Run(action); }
+            catch (Exception ex)
+            {
+                if (startupWaitActive) CancelAutomaticStart("기기 처리 오류로 자동 시작 대기를 중단했습니다.");
+                message = ex.Message; AppState.Log("ERROR " + ex);
+            }
+            finally
+            {
+                busy = false; UpdateUi();
+                if (autoHideRequested)
+                {
+                    autoHideRequested = false;
+                    if (!IsDisposed && !Disposing && autoLaunch && !showRequested && !exiting &&
+                        policy.Status == PolicyStatus.Monitoring)
+                        HideToTray();
+                }
+                if (!IsDisposed && !Disposing && IsHandleCreated && exiting && !exitReady && !finishingExit)
+                    BeginInvoke(new Action(Close));
+            }
+        }
+
+        private void Connect()
+        {
+            Reconnect(false);
+        }
+
+        private void Reconnect(bool afterResume)
+        {
+            if (policy.Status == PolicyStatus.Monitoring && !afterResume)
+                throw new InvalidOperationException("재연결 전에 자동 감시를 중지하세요.");
+            detectedDevice = DeviceIdentity.Read();
+            WindowsHardware candidate = new WindowsHardware(detectedDevice);
+            if (policy.OwnsBypass && (hardware == null ||
+                candidate.Device.Fingerprint != hardware.Device.Fingerprint ||
+                candidate.Device.Fingerprint != settings.CalibratedFingerprint ||
+                candidate.Device.Profile.Binding != hardware.Device.Profile.Binding))
+            {
+                candidate.Dispose();
+                throw new InvalidOperationException("소유한 바이패스가 있는 동안 기기 정보가 바뀌었습니다. OneXConsole에서 확인하세요.");
+            }
+            if (hardware != null) hardware.Dispose();
+            hardware = candidate; latest = null;
+            AppState.Log(hardware.Device.ToString()); AppState.Log(hardware.MethodDescription);
+            if (!IsCalibrated()) calibrationStep = 0;
+        }
+
+        private bool IsCalibrated()
+        {
+            return hardware != null && CalibrationRules.Matches(hardware.Device.Profile,
+                hardware.Device.Fingerprint, settings.CalibratedFingerprint, settings.CalibratedAtUtc,
+                settings.CalibratedProfileBinding);
+        }
+
+        private void ReadLatest()
+        {
+            if (hardware == null) throw new InvalidOperationException("읽기 / 다시 연결을 먼저 누르세요.");
+            latest = hardware.Read();
+            if (!latest.Sample.ReadSucceeded) AppState.Log("READ FAILED " + latest.Error);
+        }
+
+        private bool IsConsoleSyncDevice()
+        {
+            return hardware != null && hardware.Device.Profile.Id == "oxp3" && IsCalibrated();
+        }
+
+        private void ReportConsoleSync(string text)
+        {
+            if (syncReport != text) AppState.Log("CONSOLE_SYNC " + text);
+            syncReport = text;
+        }
+
+        private void SyncConsole(bool on, bool newAttempt)
+        {
+            if (!IsConsoleSyncDevice()) return;
+            if (newAttempt) retriesLeft = 2;
+            retryConsoleMode = null;
+            nextConsoleCheck = startupClock.Elapsed + TimeSpan.FromSeconds(30);
+            try
+            {
+
+                string summary = ConsoleUser.Run(delegate {
+                    return ConsolePreference.Sync(consolePath, consoleLease, hardware.Device.Fingerprint, on);
+                });
+                lastConsoleError = "";
+                ReportConsoleSync(summary);
+            }
+            catch (Exception ex)
+            {
+                lastConsoleError = ex.Message;
+                ReportConsoleSync("콘솔 저장 미확인 · " + lastConsoleError);
+                if (retriesLeft > 0) { retryConsoleMode = on; retriesLeft--; }
+            }
+        }
+
+        private int? ReadConsole(out string reason)
+        {
+            if (!IsConsoleSyncDevice()) return ConsoleState.ReadFile(consolePath, out reason);
+            string detail = "";
+            try
+            {
+                int? mode = ConsoleUser.Run(delegate { return ConsoleState.ReadFile(consolePath, out detail); });
+                reason = detail;
+                return mode;
+            }
+            catch (Exception ex)
+            {
+                reason = "설정 파일 접근 준비 실패 · " + ex.Message;
+                return null;
+            }
+        }
+
+        private void ObserveConsoleSync()
+        {
+            if (!IsConsoleSyncDevice() || !latest.Sample.ReadSucceeded || startupClock.Elapsed < nextConsoleCheck) return;
+            if (retryConsoleMode.HasValue)
+            {
+                bool wanted = retryConsoleMode.Value;
+                if (latest.Sample.BypassMode == (wanted ? 1 : 0) && (!wanted || policy.OwnsBypass))
+                    SyncConsole(wanted, false);
+                else retryConsoleMode = null;
+                return;
+            }
+            if (!policy.OwnsBypass || latest.Sample.BypassMode != 1) return;
+            nextConsoleCheck = startupClock.Elapsed + TimeSpan.FromMinutes(1);
+            string reason;
+            int? value = ReadConsole(out reason);
+            ReportConsoleSync(value == 1 ? "콘솔 저장 ON 확인" : value.HasValue ?
+                "콘솔 저장 설정 불일치 · 외부 설정 유지" : "콘솔 저장 미확인 · " + reason);
+        }
+
+        private string CompareConsoleState()
+        {
+            if (hardware == null) throw new InvalidOperationException("기기를 연결한 뒤 다시 시도하세요.");
+            string reason;
+            int? stored = ReadConsole(out reason);
+            if (!stored.HasValue && IsConsoleSyncDevice())
+            {
+                string controllerDetail;
+                int? controllerValue = ConsoleState.ReadFile(consolePath, out controllerDetail);
+                reason += controllerValue.HasValue ?
+                    "\r\n같은 경로의 관리자 읽기 결과: " + ConsoleState.DescribeStored(controllerValue) :
+                    "\r\n같은 경로의 관리자 읽기도 실패: " + controllerDetail;
+            }
+            // This optional diagnostic read never grants permission to update the DB.
+            // This call does not feed policy, alter vendor settings, or issue any EC write.
+            ReadLatest();
+            ChargeSample sample = latest.Sample;
+            string console = ConsoleState.DescribeStored(stored);
+            string ec = sample.ReadSucceeded ? ConsoleState.DescribeEc(sample.BypassMode) : "읽기 실패";
+            string charging = !latest.WindowsCharging.HasValue ? "확인 불가" :
+                latest.WindowsCharging.Value ? "충전 중" : "충전 중으로 보고되지 않음";
+            string status = ConsoleState.Compare(sample, stored);
+            lastConsoleReport = DateTime.Now.ToString("HH:mm:ss") + " " + status + " | EC " + ec + " | 저장값 " + console +
+                " | Windows " + charging;
+            AppState.Log("CONSOLE_COMPARE " + lastConsoleReport + " | " + reason);
+            return status + "\r\n\r\n기기 바이패스 모드: " + ec + "\r\nOneXConsole 저장 설정: " + console +
+                "\r\nWindows 충전 표시: " + charging + "\r\n\r\n" + reason +
+                "\r\n설정 파일: " + consolePath +
+                (lastConsoleError.Length == 0 ? "" : "\r\n최근 저장 오류: " + lastConsoleError) +
+                "\r\n100%에서는 충전 표시만으로 외부 전원 직결 여부를 판단할 수 없습니다.";
+        }
+
+        private void Calibrate()
+        {
+            CancelAutomaticStart("사용자가 최초 확인을 선택하여 자동 시작 대기를 취소했습니다.");
+            if (policy.Status == PolicyStatus.Monitoring || policy.OwnsBypass)
+                throw new InvalidOperationException("자동 감시를 먼저 중지하세요.");
+            ReadLatest();
+            ChargeSample s = latest.Sample;
+            if (!s.ReadSucceeded) throw new InvalidOperationException(latest.Error);
+            if (s.ChargeLimitPercent != 100) throw new InvalidOperationException("OneXConsole에서 충전 상한을 100%로 설정하세요.");
+            if (s.Ac != AcState.Connected || s.BatteryPercent < 0)
+                throw new InvalidOperationException("충전기를 연결한 상태에서 최초 확인을 진행하세요.");
+            int expected = calibrationStep == 1 ? 1 : 0;
+            if (s.BypassMode != expected)
+                throw new InvalidOperationException("예상한 " + (expected == 0 ? "OFF" : "절전·종료 시 해제되는 ON") +
+                    " 상태와 다릅니다. OneXConsole에서 해당 모드를 수동으로 선택한 뒤 다시 확인하세요. 현재 값: " + s.BypassMode);
+            if (calibrationStep == 0)
+            {
+                settings.CalibratedFingerprint = ""; settings.CalibratedAtUtc = "";
+                settings.CalibratedProfileBinding = ""; AppState.Save(settings);
+                calibrationFingerprint = hardware.Device.Fingerprint;
+                calibrationBinding = hardware.Device.Profile.Binding;
+            }
+            else if (calibrationFingerprint != hardware.Device.Fingerprint ||
+                calibrationBinding != hardware.Device.Profile.Binding)
+            {
+                calibrationStep = 0; throw new InvalidOperationException("기기 정보가 바뀌었습니다. 처음부터 확인하세요.");
+            }
+            calibrationStep++;
+            AppState.Log("CALIBRATION (no battery-setting write) profile=" + hardware.Device.Profile.Id +
+                " step=" + calibrationStep + " EC=" + s.BypassMode);
+            if (calibrationStep == 3)
+            {
+                settings.CalibratedFingerprint = calibrationFingerprint;
+                settings.CalibratedProfileBinding = calibrationBinding;
+                settings.CalibratedAtUtc = DateTime.UtcNow.ToString("o"); AppState.Save(settings);
+                message = "수동 OFF → ON → OFF 대조 완료. 이제 자동 감시를 시작할 수 있습니다.";
+                calibrationStep = 0;
+            }
+            else message = "확인했습니다. 다음 안내에 따라 OneXConsole에서 수동 전환하세요.";
+        }
+
+        private void StartMonitoring()
+        {
+            CancelAutomaticStart("사용자가 직접 자동 감시 시작을 선택했습니다.");
+            StartMonitoringCore(false);
+        }
+
+        private void StartMonitoringCore(bool automatic)
+        {
+            if (exiting || suspendPending || resumePending)
+                throw new InvalidOperationException("전원 상태 변경 또는 종료를 처리 중입니다. 처리가 끝난 뒤 다시 시작하세요.");
+            if (automatic) RequireAutomaticStartConditions();
+            if (!IsCalibrated()) throw new InvalidOperationException("먼저 수동 OFF → ON → OFF 확인을 완료하세요.");
+            // Revalidate SMBIOS at each explicit arm (including login/resume).
+            DeviceIdentity current = DeviceIdentity.Read();
+            if (!current.Supported || current.Profile.Binding != hardware.Device.Profile.Binding ||
+                !CalibrationRules.Matches(current.Profile, current.Fingerprint, settings.CalibratedFingerprint,
+                    settings.CalibratedAtUtc, settings.CalibratedProfileBinding))
+                throw new InvalidOperationException("기기 또는 BIOS 정보가 변경됐습니다. 다시 연결하고 최초 확인을 진행하세요.");
+            ReadLatest();
+            if (automatic) RequireAutomaticStartConditions();
+            string reason;
+            if (!policy.TryArm(latest.Sample, out reason))
+                throw new InvalidOperationException("감시 시작 당시 조건을 충족하지 못했습니다: " + reason);
+            if (automatic && (!CanContinueAutomaticStart() || startupClock.Elapsed >= startupDeadline))
+            {
+                // TryArm acquired no ownership and performed no I/O. Cancel this newly armed policy.
+                policy.Stop(latest.Sample);
+                throw new InvalidOperationException("전원 상태 변경 또는 사용자 요청으로 자동 시작을 취소했습니다.");
+            }
+            runIntent = true; resumeWanted = false;
+            message = "감시 중: Windows 잔량 " + policy.TargetPercent + "% 이상을 10초 간격으로 3회 확인하면 전환합니다.";
+            AppState.Log("ARMED");
+        }
+
+        private void BeginAutomaticStart()
+        {
+            if (!autoLaunch || !settings.AutomaticOnLogin) return;
+            if (previousUnclean)
+            {
+                startupReport = "이전 비정상 종료 기록으로 자동 시작하지 않았습니다. 상태를 확인한 뒤 수동으로 시작하세요.";
+                return;
+            }
+            if (!IsCalibrated())
+            {
+                startupReport = "현재 기기와 일치하는 최초 확인이 없어 자동 시작하지 않았습니다.";
+                return;
+            }
+            startupWaitGeneration = Thread.VolatileRead(ref startupCancellationGeneration);
+            if (startupWaitGeneration != 0 || exiting || suspendPending || resumePending)
+            {
+                startupReport = "시작 준비 중 전원 상태 변경 또는 종료 요청이 있어 자동 시작하지 않았습니다.";
+                return;
+            }
+            TimeSpan beganAt = startupClock.Elapsed;
+            startupDeadline = beganAt + TimeSpan.FromSeconds(StartupWaitPolicy.TimeoutSeconds);
+            startupWait.Begin(beganAt);
+            startupWaitActive = true;
+            AppState.Log("AUTO_START_WAIT_BEGIN timeoutSeconds=" + StartupWaitPolicy.TimeoutSeconds);
+            AdvanceAutomaticStart();
+        }
+
+        private bool CanContinueAutomaticStart()
+        {
+            return autoLaunch && settings.AutomaticOnLogin && !previousUnclean && IsCalibrated() &&
+                !exiting && !suspendPending && !resumePending &&
+                Thread.VolatileRead(ref startupCancellationGeneration) == startupWaitGeneration;
+        }
+
+        private void RequireAutomaticStartConditions()
+        {
+            if (!CanContinueAutomaticStart())
+                throw new InvalidOperationException("기기 확인 중 자동 시작이 취소되었습니다. 배터리 설정은 변경하지 않았습니다.");
+            if (startupClock.Elapsed >= startupDeadline)
+                throw new InvalidOperationException("로그인 대기 제한 시간 120초가 지나 자동 시작하지 않았습니다. 직접 상태를 확인하세요.");
+        }
+
+        private void CancelAutomaticStart(string reason)
+        {
+            Interlocked.Increment(ref startupCancellationGeneration);
+            if (!startupWaitActive) return;
+            startupWaitActive = false;
+            startupWait.Cancel(reason);
+            startupReport = reason;
+            AppState.Log("AUTO_START_CANCELLED " + reason);
+        }
+
+        private void AdvanceAutomaticStart()
+        {
+            if (!startupWaitActive) return;
+            if (!CanContinueAutomaticStart())
+            {
+                CancelAutomaticStart("전원 상태나 시작 조건이 바뀌어 자동 시작 대기를 취소했습니다. 수동으로 시작하세요.");
+                message = startupReport;
+                return;
+            }
+            StartupWaitState state = startupWait.Observe(latest == null ? null : latest.Sample, startupClock.Elapsed);
+            startupReport = startupWait.Reason;
+            message = startupReport;
+            if (state == StartupWaitState.Waiting) return;
+            if (state == StartupWaitState.Ready && startupWait.TryConsumeReady())
+            {
+                AppState.Log("AUTO_START_OFF_STABLE samples=" + startupWait.StableOffCount);
+                try
+                {
+                    // This rechecks identity and takes another fresh EC reading. Waiting itself never writes.
+                    StartMonitoringCore(true);
+                    startupWaitActive = false;
+                    startupReport = "OFF 안정 확인 후 자동 감시를 시작했습니다. 이후 " + policy.TargetPercent + "% 이상을 새로 3회 확인합니다.";
+                    autoHideRequested = true;
+                    AppState.Log("AUTO_START_ARMED " + startupReport);
+                }
+                catch (Exception ex)
+                {
+                    startupWaitActive = false;
+                    startupWait.Cancel("마지막 시작 확인을 통과하지 못했습니다.");
+                    startupReport = "마지막 시작 확인을 통과하지 못해 자동 시작을 중단했습니다.";
+                    message = startupReport + " " + ex.Message;
+                    AppState.Log("AUTO_START_ARM_FAILED " + ex);
+                }
+                return;
+            }
+            startupWaitActive = false;
+            AppState.Log("AUTO_START_" + state.ToString().ToUpperInvariant() + " " + startupReport);
+        }
+
+        private string DisplayedStatus()
+        {
+            if (startupWaitActive || policy.Status == PolicyStatus.Monitoring) return message;
+            bool startEnded = policy.Status == PolicyStatus.Disarmed &&
+                (startupWait.State == StartupWaitState.TimedOut || startupWait.State == StartupWaitState.Blocked);
+            if (policy.Status == PolicyStatus.Paused || startEnded)
+                return (startEnded ? "자동 시작 대기가 종료되었습니다.\r\n" : "") +
+                    MonitorStatusText.ForInactive(latest == null ? null : latest.Sample, IsCalibrated(), policy.OwnsBypass);
+            return message;
+        }
+
+        private bool ConsoleReadyForOn(out string error)
+        {
+            try
+            {
+                ConsoleUser.Run(delegate
+                {
+                    ConsolePreference.CheckOnAccess(consolePath, consoleLease, hardware.Device.Fingerprint);
+                    return true;
+                });
+                lastConsoleError = "";
+                error = "";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                lastConsoleError = ex.Message;
+                error = "콘솔 저장 사전 확인 실패로 자동 ON을 보류했습니다. " + ex.Message;
+                return false;
+            }
+        }
+
+        private void Perform(PolicyDecision decision)
+        {
+            if (!decision.RequiresWrite) return;
+            HardwareReading result;
+            string error;
+            bool success;
+            if (!IsCalibrated() || (decision.DesiredMode == 1 && (suspendPending || exiting)))
+            {
+                result = hardware.Read(); success = false; error = "전환 조건이 해제됐습니다.";
+            }
+            else if (decision.DesiredMode == 1 && IsConsoleSyncDevice() &&
+                !ConsoleReadyForOn(out error))
+            {
+                result = hardware.Read();
+                success = false;
+                ReportConsoleSync(error);
+            }
+            else success = hardware.Apply(decision, delegate { return !suspendPending && !exiting; }, out result, out error);
+            latest = result;
+            string reason;
+            bool accepted = policy.CompleteWrite(decision, success, result.Sample, out reason);
+            lastWriteReport = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + decision.ExpectedMode + "->" +
+                decision.DesiredMode + " transport=" + success + " policy=" + accepted +
+                " readSucceeded=" + result.Sample.ReadSucceeded + " EC=" + result.Sample.BypassMode;
+            AppState.Log("WRITE " + decision.ExpectedMode + "->" + decision.DesiredMode +
+                " transport=" + success + " policy=" + accepted + " reason=" + reason + " error=" + error +
+                " readSucceeded=" + result.Sample.ReadSucceeded + " EC=" + result.Sample.BypassMode +
+                " battery=" + result.Sample.BatteryPercent + " AC=" + result.Sample.Ac +
+                " cap=" + result.Sample.ChargeLimitPercent);
+            if (success && accepted && IsConsoleSyncDevice())
+            {
+                SyncConsole(decision.DesiredMode == 1, true);
+                // The OEM may act during our preference transaction. Display a
+                // fresh sample without feeding policy or issuing another write.
+                ReadLatest();
+                if (!latest.Sample.ReadSucceeded || latest.Sample.BypassMode != decision.DesiredMode)
+                    ReportConsoleSync(syncReport + " · 전환 직후 기기 모드 재확인 필요");
+            }
+            if (!success || !accepted)
+            {
+                runIntent = false;
+                message = "전환 확인 실패로 중지했습니다. OneXConsole에서 현재 상태를 확인하세요. " + error + " " + reason;
+            }
+        }
+
+        private void ReleaseOrStop()
+        {
+            PolicyDecision stop = policy.Stop(latest.Sample);
+            Perform(stop);
+            if (!stop.RequiresWrite && latest.Sample.ReadSucceeded && latest.Sample.BypassMode == 0 && File.Exists(consoleLease))
+                SyncConsole(false, true);
+        }
+
+        private void StopMonitoring()
+        {
+            CancelAutomaticStart("사용자가 자동 감시를 중지하여 자동 시작 대기도 취소했습니다.");
+            runIntent = false; resumeWanted = false;
+            if (hardware == null) { message = "감시를 중지했습니다."; return; }
+            ReadLatest(); ReleaseOrStop();
+            message = policy.OwnsBypass ? "복원을 확인하지 못했습니다. OneXConsole에서 바이패스를 OFF로 설정하세요." :
+                latest.Sample.ReadSucceeded && latest.Sample.BypassMode == 0 ? "자동 감시 중지. 바이패스 OFF를 확인했습니다." :
+                "자동 감시 중지. 현재 OFF를 확인하지 못했습니다. 직접 켠 모드나 소유권을 확인하지 못한 모드는 변경하지 않습니다. OneXConsole에서 확인하세요.";
+            AppState.Log("STOP " + policy.StatusReason);
+        }
+
+        private void Poll()
+        {
+            if (hardware == null) return;
+            if (resumePending)
+            {
+                CancelAutomaticStart("절전 복귀로 로그인 자동 시작 대기를 취소했습니다.");
+                bool rearm = resumeWanted || (runIntent && policy.Status == PolicyStatus.Monitoring);
+                resumePending = false; suspendPending = false;
+                // A cached WMI instance may be invalid after sleep. Obtain a fresh, read-only connection first.
+                Reconnect(true);
+                ReadLatest(); ReleaseOrStop();
+                if (policy.OwnsBypass) { runIntent = false; message = "절전 복귀 후 상태가 불명확합니다. OneXConsole에서 OFF로 설정한 뒤 중지/시작하세요."; return; }
+                if (rearm && IsCalibrated()) StartMonitoring();
+                else message = "절전 복귀 후 읽기 완료. 필요한 경우 자동 감시를 시작하세요.";
+                return;
+            }
+            if (suspendPending)
+            {
+                CancelAutomaticStart("절전 진입으로 로그인 자동 시작 대기를 취소했습니다.");
+                suspendPending = false;
+                resumeWanted = runIntent && policy.Status == PolicyStatus.Monitoring;
+                ReadLatest();
+                PolicyDecision suspend = policy.Suspend(latest.Sample);
+                Perform(suspend);
+                if (!suspend.RequiresWrite && latest.Sample.ReadSucceeded && latest.Sample.BypassMode == 0 && File.Exists(consoleLease))
+                    SyncConsole(false, true);
+                message = "절전 중에는 자동 감시가 멈춥니다. 복귀 후 상태를 다시 확인합니다.";
+                return;
+            }
+            ReadLatest();
+            if (startupWaitActive)
+            {
+                AdvanceAutomaticStart();
+                return;
+            }
+            bool wasMonitoring = policy.Status == PolicyStatus.Monitoring;
+            // Also feed inactive observations so a visible external OFF releases ownership.
+            bool ownedBefore = policy.OwnsBypass;
+            PolicyDecision decision = policy.Observe(latest.Sample);
+            Perform(decision);
+            if (!decision.RequiresWrite && ownedBefore && !policy.OwnsBypass && latest.Sample.ReadSucceeded && latest.Sample.BypassMode == 0)
+                SyncConsole(false, true);
+            ObserveConsoleSync();
+            if (wasMonitoring)
+            {
+                if (policy.Status == PolicyStatus.Paused)
+                {
+                    runIntent = false;
+                    message = "감시 중단 당시 사유: " + policy.StatusReason;
+                }
+                else if (policy.Status == PolicyStatus.Monitoring)
+                    message = policy.OwnsBypass ? "바이패스 ON. 같은 전원 연결에서 " + policy.ReleasePercent + "% 이하가 되면 일반 충전으로 돌아갑니다." :
+                        "충전 / 전원 연결 대기 중. " + policy.TargetPercent + "% 이상 연속 확인: " + policy.FullSampleCount + "/3";
+            }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (WindowAccess.UpdateExitMessage != 0 && m.Msg == (int)WindowAccess.UpdateExitMessage)
+            {
+                if (m.WParam == IntPtr.Zero && m.LParam == IntPtr.Zero && !exiting)
+                {
+                    BeginInvoke(new Action(RequestExit));
+                    m.Result = new IntPtr(1);
+                }
+                else m.Result = IntPtr.Zero;
+                return;
+            }
+            if (WindowAccess.ShowMessage != 0 && m.Msg == (int)WindowAccess.ShowMessage)
+            {
+                // No payload is accepted. SHOW never starts/stops monitoring or changes hardware.
+                if (m.WParam == IntPtr.Zero && m.LParam == IntPtr.Zero && !exiting)
+                {
+                    ShowWindow();
+                    m.Result = Visible ? new IntPtr(1) : IntPtr.Zero;
+                }
+                else m.Result = IntPtr.Zero;
+                return;
+            }
+            if (m.Msg == WindowAccess.WmHotkey && m.WParam.ToInt32() == WindowAccess.HotkeyId)
+            {
+                if (!exiting)
+                {
+                    if (Visible && WindowAccess.GetForegroundWindow() == Handle) HideToTray();
+                    else ShowWindow();
+                }
+                return;
+            }
+            if (m.Msg == 0x0218)
+            {
+                int code = m.WParam.ToInt32();
+                if (code == 4 || code == 7 || code == 18)
+                    Interlocked.Increment(ref startupCancellationGeneration);
+                if (code == 4) suspendPending = true;
+                if (code == 7 || code == 18) resumePending = true;
+            }
+            base.WndProc(ref m);
+        }
+
+        private void UpdateUi()
+        {
+            // Logging is independent of rendering; keep transition records while hidden.
+            string shownStatus = DisplayedStatus();
+            if (!String.IsNullOrEmpty(syncReport)) shownStatus += Environment.NewLine + syncReport;
+            if (!busy && shownStatus != lastLoggedMessage) { AppState.Log(shownStatus); lastLoggedMessage = shownStatus; }
+            if (IsDisposed || Disposing || !Visible || WindowState == FormWindowState.Minimized)
+            { resources.Reset(); return; }
+            if (!busy) resources.Sample();
+            deviceLabel.Text = detectedDevice == null ? "기기를 확인하지 못했습니다. 아래 진단 내용을 확인하세요." : detectedDevice.ToString();
+            HardwareReading snapshot = latest;
+            if (snapshot != null && snapshot.Sample.ReadSucceeded)
+            {
+                ChargeSample s = snapshot.Sample;
+                valuesLabel.Text = "배터리 " + (s.BatteryPercent < 0 ? "?" : s.BatteryPercent.ToString()) + "%   |   AC " + s.Ac +
+                    "   |   기기 바이패스 " + ConsoleState.DescribeEc(s.BypassMode) +
+                    "   |   충전 상한 " + s.ChargeLimitPercent + "%";
+            }
+            else valuesLabel.Text = snapshot == null ? "아직 유효한 배터리 / EC 상태가 없습니다." :
+                "최근 기기 읽기 실패 — 현재 바이패스 상태를 확인하지 못했습니다.";
+            bool calibrated = IsCalibrated();
+            calibrationLabel.Text = calibrated ? "최초 확인 완료. 다른 앱의 자동 배터리 제어는 중지해 주세요.\r\n" + policy.TargetPercent + "% 이상 3회 확인 → ON / " + policy.ReleasePercent + "% 이하 또는 전원 분리 → 이 프로그램이 켠 ON만 해제" :
+                calibrationStep == 0 ? "1/3. OneXConsole 충전 상한을 100%로 맞추고 바이패스를 OFF로 설정하세요.\r\n앱은 배터리 설정을 바꾸지 않습니다. 아래의 현재 OFF 확인을 누르세요." :
+                calibrationStep == 1 ? "2/3. OneXConsole에서 바이패스 ON 중 ‘절전·종료 시 해제’ 모드를 선택하세요.\r\n‘항상 켜기’가 아닙니다. 그런 다음 현재 ON 확인을 누르세요." :
+                "3/3. OneXConsole에서 바이패스를 다시 OFF로 설정하고 현재 OFF 확인을 누르세요.\r\n확인이 끝나도 자동 감시는 별도로 시작해야 합니다.";
+            if (detectedDevice != null && detectedDevice.Profile != null &&
+                detectedDevice.Profile.Transport == DeviceTransport.OemType1)
+                calibrationLabel.Text += "\r\nAPEX / Pro: 값을 설정한 뒤 OneXConsole을 완전히 종료하고 확인하세요. 감시 중에도 종료 상태를 유지하세요.";
+            calibrateButton.Text = calibrated ? "최초 확인 다시 하기" : calibrationStep == 1 ? "현재 ON 확인 (2/3)" :
+                "현재 OFF 확인 (" + (calibrationStep + 1) + "/3)";
+            statusLabel.Text = busy ? "상태 확인 중…" : shownStatus;
+            details.Text = BuildDiagnosticText();
+            saveTarget.Enabled = !busy && !exiting;
+            refreshButton.Enabled = !busy && policy.Status != PolicyStatus.Monitoring;
+            calibrateButton.Enabled = !busy && hardware != null && policy.Status != PolicyStatus.Monitoring && !policy.OwnsBypass;
+            startButton.Enabled = !busy && calibrated && policy.Status != PolicyStatus.Monitoring && !policy.OwnsBypass;
+            stopButton.Enabled = !busy && hardware != null;
+            consoleButton.Enabled = !busy && !exiting && hardware != null;
+            startupButton.Enabled = !busy && (settings.AutomaticOnLogin || (calibrated && policy.Status == PolicyStatus.Monitoring));
+            startupButton.Text = settings.AutomaticOnLogin ? "로그인 자동 시작 끄기" : "로그인 자동 시작 켜기";
+        }
+
+        private async void OnFormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (exitReady) return;
+            if (e.CloseReason == CloseReason.WindowsShutDown || e.CloseReason == CloseReason.TaskManagerClosing)
+            {
+                // Do not veto OS shutdown or block it waiting on a firmware call.
+                // Firmware decides whether/when mode 1 clears. A later launch must observe a fresh OFF.
+                Interlocked.Increment(ref startupCancellationGeneration);
+                exiting = true; timer.Stop();
+                // Prevent the OEM from replaying our stored ON at next login.
+                // No firmware call in the OS shutdown path.
+                if (!busy && IsConsoleSyncDevice() && File.Exists(consoleLease)) SyncConsole(false, true);
+                try { settings.LastSessionUnclean = busy || policy.HasPendingWrite ||
+                        e.CloseReason == CloseReason.TaskManagerClosing; AppState.Save(settings); }
+                catch (Exception ex) { AppState.Log("SHUTDOWN SAVE FAILED " + ex.Message); }
+                exitReady = true; tray.Visible = false;
+                return;
+            }
+            if (e.CloseReason == CloseReason.UserClosing && !explicitExit && !exiting)
+            {
+                e.Cancel = true; HideToTray(); return;
+            }
+            e.Cancel = true; exiting = true; timer.Stop();
+            if (busy) return;
+            if (finishingExit) return;
+            finishingExit = true;
+            await Work(StopMonitoring);
+            try { settings.LastSessionUnclean = policy.OwnsBypass || policy.HasPendingWrite ||
+                    (latest != null && (!latest.Sample.ReadSucceeded || latest.Sample.BypassMode == 1));
+                AppState.Save(settings); }
+            catch (Exception ex) { AppState.Log("EXIT SAVE FAILED " + ex.Message); }
+            exitReady = true; tray.Visible = false;
+            if (hardware != null) hardware.Dispose();
+            Close();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing && !uiResourcesDisposed)
+            {
+                uiResourcesDisposed = true;
+                timer.Stop(); timer.Dispose();
+                tray.Visible = false; tray.Dispose();
+                if (trayMenu != null) trayMenu.Dispose();
+                Icon = null;
+                if (trayIcon != null) trayIcon.Dispose();
+                if (appIcon != null) appIcon.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
+    internal static class Program
+    {
+        [STAThread]
+        private static void Main(string[] args)
+        {
+            Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
+            if (!Environment.Is64BitOperatingSystem || Environment.OSVersion.Platform != PlatformID.Win32NT)
+            { MessageBox.Show("Windows x64용 프로그램입니다."); return; }
+            if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
+            { MessageBox.Show("관리자 권한으로 실행하세요."); return; }
+            bool created;
+            using (Mutex single = new Mutex(true, WindowAccess.ControllerMutex, out created))
+            {
+                if (!created)
+                {
+                    string currentExe = AppState.CurrentExecutablePath;
+                    WindowAccess.Target target = WindowAccess.Find(currentExe, false);
+                    if (target == null || !WindowAccess.RequestShow(target, false))
+                        MessageBox.Show("기존 창을 열지 못했습니다. 다른 폴더의 구버전이 실행 중인지 확인하세요.\r\n" +
+                            "기존 앱의 ‘종료’ 후 새 폴더의 Install.cmd를 실행하세요.\r\n실행 요청: " + currentExe);
+                    return;
+                }
+                try
+                {
+                    bool auto = Array.IndexOf(args, "--auto") >= 0;
+                    AppState.Log("START " + BuildInfo.Version + " auto=" + auto + " logPath=" + AppState.LogPath +
+                        Environment.NewLine + AppState.RuntimeDescription);
+                    Application.Run(new MainForm(auto));
+                }
+                catch (Exception ex) { AppState.Log("FATAL " + ex); MessageBox.Show("실행 오류: " + ex.Message + "\r\nOneXConsole에서 바이패스 상태를 확인하세요."); }
+                finally { single.ReleaseMutex(); }
+            }
+        }
+    }
+}

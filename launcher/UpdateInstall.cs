@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Windows.Forms;
+
+namespace Oxp3AutoBypass
+{
+    internal static class UpdateInstall
+    {
+        private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "OXP3AutoBypass");
+        internal static string InstalledController { get { return Path.Combine(Root, "OXP3AutoBypass.exe"); } }
+        private static readonly string[] Payload = {
+            "OXP3AutoBypass.exe", "OXP3AutoBypass.exe.config", "OXP3AutoBypass.Open.exe", "OXP3AutoBypass.Open.exe.config",
+            @"modules\LpcIO.bin", @"third_party\LGPL-2.1-PawnIO-Modules.txt", @"third_party\LpcIO-0.2.12.p",
+            @"third_party\PawnIO.Modules-0.2.12-source.zip", @"third_party\README.md",
+            "README_KO.md", "UPDATE_KO.md", "NOTICE.md", "Uninstall.cmd"
+        };
+
+        internal static void Run(Action<string> prepare)
+        {
+            string source = Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+            if (String.Equals(source, Root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("압축을 새 폴더에 푼 뒤 그 폴더의 Install.cmd를 실행하세요.");
+            bool installing;
+            using (Mutex install = new Mutex(true, @"Global\OXP3AutoBypass.Install", out installing))
+            {
+                if (!installing) throw new InvalidOperationException("다른 OneX Auto Bypass 설치가 진행 중입니다.");
+                try { Deploy(source, prepare); }
+                finally { install.ReleaseMutex(); }
+            }
+            string shortcutNotice = "";
+            try { Shortcut(); }
+            catch (Exception e) { shortcutNotice = "\r\n바로가기 갱신 실패: " + e.Message; }
+            using (Process started = Process.Start(new ProcessStartInfo(InstalledController) {
+                UseShellExecute = true, WorkingDirectory = Root })) { }
+            MessageBox.Show("OneX Auto Bypass " + BuildInfo.Version + " 설치 완료.\r\n기존 최초 확인과 로그인 예약 작업은 유지했습니다.\r\n열린 창에서 ‘자동 감시 시작’을 한 번 누르세요." + shortcutNotice,
+                "OneX Auto Bypass", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private static void Deploy(string source, Action<string> prepare)
+        {
+            foreach (string name in Payload)
+                if (!File.Exists(Path.Combine(source, name))) throw new FileNotFoundException("압축을 모두 풀어 주세요: " + name);
+            VerifyVersion(source);
+            if (File.Exists(InstalledController))
+            {
+                Version installed;
+                if (!Version.TryParse(FileVersionInfo.GetVersionInfo(InstalledController).FileVersion, out installed) ||
+                    installed > new Version(BuildInfo.FileVersion))
+                    throw new InvalidOperationException("설치된 버전을 확인하지 못했거나 더 최신입니다. 덮어쓰지 않았습니다.");
+            }
+            Directory.CreateDirectory(Root);
+            RefuseLink(Root);
+            string stage = Path.Combine(Root, ".update-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(stage);
+            bool preserveStage = false;
+            try
+            {
+                var changes = new List<UpdateFile>();
+                foreach (string name in Payload)
+                {
+                    string from = Path.Combine(source, name);
+                    string target = Path.Combine(Root, name);
+                    string folder = Path.GetDirectoryName(target);
+                    Directory.CreateDirectory(folder);
+                    RefuseLink(folder);
+                    if (File.Exists(target)) RefuseLink(target);
+                    string candidate = Path.Combine(stage, "next", name);
+                    Directory.CreateDirectory(Path.GetDirectoryName(candidate));
+                    File.Copy(from, candidate);
+                    string hash = UpdateFiles.Hash(candidate);
+                    if (hash != UpdateFiles.Hash(from)) throw new IOException("설치 원본이 준비 중 변경되었습니다: " + name);
+                    changes.Add(new UpdateFile { Target = target, Candidate = candidate,
+                        Previous = Path.Combine(stage, "before", name), NewHash = hash });
+                }
+                VerifyVersion(Path.Combine(stage, "next"));
+
+                // Prepare is allowed to close the verified older controller only after all
+                // incoming files have been staged. Owning its existing global mutex holds
+                // new/old instances outside the EC controller for the duration of publication.
+                prepare(InstalledController);
+                bool obtained;
+                using (Mutex controller = new Mutex(true, WindowAccess.ControllerMutex, out obtained))
+                {
+                    if (!obtained) throw new InvalidOperationException("바이패스 본체가 아직 실행 중입니다. 설치 파일을 교체하지 않았습니다.");
+                    try
+                    {
+                        UpdateFiles.Publish(changes,
+                            delegate { VerifyVersion(Root); },
+                            delegate(string from, string to) {
+                                if (File.Exists(to)) File.Replace(from, to, null);
+                                else File.Move(from, to);
+                            });
+                    }
+                    catch (UpdateRecoveryException ex)
+                    {
+                        preserveStage = true;
+                        throw new IOException(ex.Message + "\r\n이전 파일 보관 위치: " + stage, ex);
+                    }
+                    finally { controller.ReleaseMutex(); }
+                }
+            }
+            finally
+            {
+                if (!preserveStage) try { Directory.Delete(stage, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+
+        private static void VerifyVersion(string path)
+        {
+            foreach (string name in new[] { "OXP3AutoBypass.exe", "OXP3AutoBypass.Open.exe" })
+                if (FileVersionInfo.GetVersionInfo(Path.Combine(path, name)).FileVersion != BuildInfo.FileVersion)
+                    throw new InvalidOperationException("설치 파일 버전이 일치하지 않습니다: " + name);
+        }
+
+        private static void RefuseLink(string path)
+        {
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("연결된 설치 경로는 변경하지 않습니다: " + path);
+        }
+
+        private static void Shortcut()
+        {
+            object shell = null, link = null;
+            try
+            {
+                string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "OXP3 Auto Bypass.lnk");
+                shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
+                link = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+                Type type = link.GetType();
+                string open = Path.Combine(Root, "OXP3AutoBypass.Open.exe");
+                type.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { open });
+                type.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
+                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { open + ",0" });
+                type.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, new object[0]);
+            }
+            finally
+            {
+                if (link != null && Marshal.IsComObject(link)) Marshal.ReleaseComObject(link);
+                if (shell != null && Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
+            }
+        }
+    }
+}
