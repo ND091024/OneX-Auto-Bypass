@@ -2,6 +2,11 @@
   <img src="assets/readme-banner.png" width="100%" alt="OneX Auto Bypass">
 </p>
 
+**한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
+
+> **문서 업데이트 · 2026-12-13**  
+> 앱 소개와 시작 안내를 8개 언어로 제공합니다. 앱 화면과 설치 파일은 그대로입니다.
+
 # OneX Auto Bypass
 
 충전기가 연결된 지원 기기에서 설정한 배터리 잔량에 도달하면 바이패스 전원을 켜는 Windows 11 x64용 개인 제작 유틸리티입니다.

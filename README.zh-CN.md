@@ -1,0 +1,34 @@
+<p align="center">
+  <img src="assets/readme-banner.png" width="100%" alt="OneX Auto Bypass">
+</p>
+
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · **简体中文** · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
+
+> **文档更新 · 2026-12-13**  
+> 应用介绍和入门指南现提供八种语言。应用界面和安装包保持不变。
+
+# OneX Auto Bypass
+
+连接充电器时，电量达到设定值后自动开启旁路供电。
+
+**Windows 11 x64**  
+主要支持 **ONEXPLAYER 3**。X2 Mini、X2 Mini Pro 和 APEX（AMD）仅在匹配的主板上提供实验性支持。可能出现充电中断或意外放电。
+
+> [!WARNING]
+> **安装和使用本软件的责任由安装者本人承担。** 这是非官方工具。请先备份数据和设置。
+
+**[下载 · v0.3.5 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [详细指南 · 한국어](README_KO.md)
+
+## 快速入门
+
+1. 将 ZIP 完整解压到可写的新文件夹，运行 `Install.cmd`。在 OneXConsole 中将充电上限设为 **100%**，关闭旁路供电。
+2. X2 Mini Pro 和 APEX 需要 PawnIO 2.2.0。每次更改设置后，先完全退出 OneXConsole 再确认，监控期间也请保持退出。OXP3 和 X2 Mini 无需 PawnIO。
+3. 接入充电器，在 OneXConsole 中依次设为关闭、临时开启（睡眠或关机时解除）、关闭，每一步都在应用中确认。
+
+## 工作原理
+
+将 `전환 잔량 (%)` 设为 50% 至 100%（默认 100%），依次点击 `기준 저장` 和 `자동 감시 시작`。以 80% 为例，间隔至少 10 秒连续三次检测到电量不低于 80% 时开启旁路供电。
+
+电量降至 75% 或以下，或拔掉充电器时，应用会解除自己开启的旁路供电。读取失败时请停止监控，并在 OneXConsole 中检查充电状态。
+
+[UPDATE](UPDATE_KO.md) · [NOTICE](NOTICE.md)
