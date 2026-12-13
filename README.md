@@ -1,5 +1,9 @@
 # OneX Auto Bypass
 
+**대상 기기 | 395+ · 388 · G3E 탑재 ONEXPLAYER 중 아래 4개 모델**
+
+기본 지원 모델은 ONEXPLAYER 3(OXP3)입니다. X2 Mini, X2 Mini Pro, APEX(AMD)는 실험 지원 모델입니다. 같은 칩을 사용해도 보드 모델이 일치해야 합니다.
+
 > [!WARNING]
 > **설치 및 사용에 대한 책임은 설치자 본인에게 있습니다.**
 >
@@ -9,9 +13,9 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-충전기가 연결된 ONEXPLAYER에서 설정한 배터리 잔량에 도달하면 바이패스 전원을 켜는 Windows 11 x64용 개인 제작 유틸리티입니다.
+충전기가 연결된 지원 기기에서 설정한 배터리 잔량에 도달하면 바이패스 전원을 켜는 Windows 11 x64용 개인 제작 유틸리티입니다.
 
-**[v0.3.5 ZIP 다운로드](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
+**[v0.3.5 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_5.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
 
 ## 시작하기
 

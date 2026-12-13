@@ -1,5 +1,9 @@
 # OneX Auto Bypass 0.3.5 설치와 확인
 
+**대상 기기 | 395+ · 388 · G3E 탑재 ONEXPLAYER 중 아래 4개 모델**
+
+기본 지원 모델은 ONEXPLAYER 3(OXP3)입니다. X2 Mini, X2 Mini Pro, APEX(AMD)는 실험 지원 모델입니다. 같은 칩을 사용해도 보드 모델이 일치해야 합니다.
+
 > [!WARNING]
 > **설치 및 사용에 대한 책임은 설치자 본인에게 있습니다.**
 >
