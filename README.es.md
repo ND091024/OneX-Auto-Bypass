@@ -17,7 +17,7 @@ Activa la alimentación directa al alcanzar el nivel de batería elegido con el 
 > [!WARNING]
 > **La instalación y el uso son responsabilidad de quien instala el programa.** Herramienta no oficial. Guarda una copia de tus datos y ajustes antes de empezar.
 
-**[Descargar · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [Guía completa · 한국어](README_KO.md)
+**[Descargar · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Guía completa · 한국어](README_KO.md)
 
 ## Primeros pasos
 

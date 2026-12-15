@@ -24,7 +24,7 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.3.8 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
+**[v0.3.8 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
 
 ## 시작하기
 

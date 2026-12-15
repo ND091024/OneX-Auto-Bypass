@@ -17,7 +17,7 @@
 > [!WARNING]
 > **安装和使用本软件的责任由安装者本人承担。** 这是非官方工具。请先备份数据和设置。
 
-**[下载 · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [详细指南 · 한국어](README_KO.md)
+**[下载 · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [详细指南 · 한국어](README_KO.md)
 
 ## 快速入门
 

@@ -17,7 +17,7 @@ Lorsque la console est branchée, l’application active l’alimentation direct
 > [!WARNING]
 > **Vous assumez la responsabilité de l’installation et de l’utilisation du logiciel.** Cet outil est indépendant. Sauvegardez vos données et vos réglages avant de commencer.
 
-**[Télécharger · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [Guide complet · 한국어](README_KO.md)
+**[Télécharger · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Guide complet · 한국어](README_KO.md)
 
 ## Premiers pas
 

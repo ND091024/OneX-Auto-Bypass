@@ -17,7 +17,7 @@ Schaltet bei angeschlossenem Netzteil auf direkte Stromversorgung um, sobald der
 > [!WARNING]
 > **Installation und Nutzung erfolgen auf eigene Verantwortung.** Inoffizielles Hilfsprogramm. Sichern Sie zuerst Ihre Daten und Einstellungen.
 
-**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [Ausführliche Anleitung · 한국어](README_KO.md)
+**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Ausführliche Anleitung · 한국어](README_KO.md)
 
 ## Einrichtung
 

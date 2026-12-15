@@ -17,7 +17,7 @@ Automatically enables battery bypass when the handheld is plugged in and reaches
 > [!WARNING]
 > **You are responsible for installing and using this software.** This is an unofficial utility. Back up your data and settings first.
 
-**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/raw/refs/heads/main/downloads/OneX_Auto_Bypass_v0_3_8.zip)** · [Full guide · 한국어](README_KO.md)
+**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Full guide · 한국어](README_KO.md)
 
 ## Getting started
 
