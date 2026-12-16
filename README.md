@@ -4,8 +4,9 @@
 
 **한국어** · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.3.8 · 2026-12-13**  
-> 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요. 전환 기준이 95%면 OneXConsole 상한도 95%로 맞추세요. 그 외 기준은 상한 100%가 필요합니다.
+> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
+> **v0.3.9 · 2026-12-16**  
+> 상단 오른쪽에서 블랙·화이트 테마를 선택하세요. 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요. 전환 기준이 95%면 OneXConsole 상한도 95%로 맞추세요. 그 외 기준은 상한 100%가 필요합니다.
 
 # OneX Auto Bypass
 
@@ -24,7 +25,7 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-**[v0.3.8 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
+**[v0.3.9 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [기종별 사용 설명서](README_KO.md) · [업데이트 안내](UPDATE_KO.md)
 
 ## 시작하기
 

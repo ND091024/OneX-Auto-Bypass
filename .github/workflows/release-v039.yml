@@ -1,0 +1,42 @@
+name: OneX Auto Bypass v0.3.9
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v039.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: .\Build.cmd
+        shell: cmd
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    if: github.ref == 'refs/heads/main' && github.repository == 'ND091024/OneX-Auto-Bypass'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: |
+          python3 tests/check_input.py
+          dotnet run --project tests/PolicyTests.csproj
+          (cd downloads && sha256sum -c SHA256SUMS.txt)
+          unzip -q downloads/OneX_Auto_Bypass_v0_3_9.zip -d "$RUNNER_TEMP/package"
+          (cd "$RUNNER_TEMP/package/OneX-Auto-Bypass" && sha256sum -c SHA256SUMS.txt)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.3.9 downloads/OneX_Auto_Bypass_v0_3_9.zip downloads/SHA256SUMS.txt --target "$GITHUB_SHA" --latest --title "OneX Auto Bypass v0.3.9" --notes-file RELEASE_NOTES_v0.3.9.md
+          gh release download v0.3.9 -D "$RUNNER_TEMP/check"
+          cmp downloads/OneX_Auto_Bypass_v0_3_9.zip "$RUNNER_TEMP/check/OneX_Auto_Bypass_v0_3_9.zip"

@@ -4,7 +4,8 @@
 
 [한국어](README.md) · **English** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.3.8 · 2026-12-13**  
+> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
+> **v0.3.9 · 2026-12-16**  
 > The app now supports 8 languages. It follows Windows by default. Change the language in the selector at the top of Settings, then exit fully and reopen. For the 95% target, set OneXConsole to 95%. All other targets require a 100% console limit.
 
 # OneX Auto Bypass
@@ -17,7 +18,7 @@ Automatically enables battery bypass when the handheld is plugged in and reaches
 > [!WARNING]
 > **You are responsible for installing and using this software.** This is an unofficial utility. Back up your data and settings first.
 
-**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Full guide · 한국어](README_KO.md)
+**[Download · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [Full guide · 한국어](README_KO.md)
 
 ## Getting started
 

@@ -4,7 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · **Français**
 
-> **v0.3.8 · 2026-12-13**  
+> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
+> **v0.3.9 · 2026-12-16**  
 > L’application prend en charge 8 langues et suit Windows par défaut. Modifiez la langue dans le sélecteur en haut des paramètres, quittez complètement l’application et relancez-la. Pour le seuil de 95 %, réglez OneXConsole sur 95 %. Les autres seuils exigent 100 %.
 
 # OneX Auto Bypass
@@ -17,7 +18,7 @@ Lorsque la console est branchée, l’application active l’alimentation direct
 > [!WARNING]
 > **Vous assumez la responsabilité de l’installation et de l’utilisation du logiciel.** Cet outil est indépendant. Sauvegardez vos données et vos réglages avant de commencer.
 
-**[Télécharger · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Guide complet · 한국어](README_KO.md)
+**[Télécharger · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [Guide complet · 한국어](README_KO.md)
 
 ## Premiers pas
 

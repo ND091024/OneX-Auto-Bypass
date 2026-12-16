@@ -104,7 +104,7 @@ def inspect_pe(path, source, expected_level, with_managed_icon):
     values = struct.unpack_from('<13I', versions[0], fixed)
     file_version = (values[2] >> 16, values[2] & 65535, values[3] >> 16, values[3] & 65535)
     assert file_version == (0, 3, 5, 0)
-    assert manifest.find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').get('version') == '0.3.8.0'
+    assert manifest.find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').get('version') == '0.3.9.0'
     clr_rva, clr_size = struct.unpack_from('<II', data, directory + 14 * 8)
     clr = file_offset(clr_rva, clr_size)
     if with_managed_icon:

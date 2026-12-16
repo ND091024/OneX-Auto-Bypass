@@ -4,7 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · **Deutsch** · [Français](README.fr.md)
 
-> **v0.3.8 · 2026-12-13**  
+> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
+> **v0.3.9 · 2026-12-16**  
 > Die App unterstützt 8 Sprachen und übernimmt standardmäßig die Windows-Sprache. In den Einstellungen oben ändern, die App vollständig beenden und neu öffnen. Bei 95 % auch das OneXConsole-Limit auf 95 % setzen. Sonst sind 100 % erforderlich.
 
 # OneX Auto Bypass
@@ -17,7 +18,7 @@ Schaltet bei angeschlossenem Netzteil auf direkte Stromversorgung um, sobald der
 > [!WARNING]
 > **Installation und Nutzung erfolgen auf eigene Verantwortung.** Inoffizielles Hilfsprogramm. Sichern Sie zuerst Ihre Daten und Einstellungen.
 
-**[Download · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Ausführliche Anleitung · 한국어](README_KO.md)
+**[Download · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [Ausführliche Anleitung · 한국어](README_KO.md)
 
 ## Einrichtung
 

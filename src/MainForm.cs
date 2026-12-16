@@ -9,12 +9,12 @@ using System.Windows.Forms;
 
 namespace Oxp3AutoBypass
 {
-    internal sealed class MainForm : Form
+    internal sealed partial class MainForm : Form
     {
         private WindowsHardware hardware;
         private DeviceIdentity detectedDevice;
         private readonly NumericUpDown targetInput = new NumericUpDown();
-        private readonly Button saveTarget = new Button();
+        private readonly Button saveTarget = new Touch();
         private readonly ChargePolicy policy = new ChargePolicy();
         private readonly StartupWaitPolicy startupWait = new StartupWaitPolicy();
         private readonly Stopwatch startupClock = Stopwatch.StartNew();
@@ -68,12 +68,12 @@ namespace Oxp3AutoBypass
         private readonly Label calibrationLabel = new Label();
         private readonly Label statusLabel = new Label();
         private readonly TextBox details = new TextBox();
-        private readonly Button refreshButton = new Button();
-        private readonly Button calibrateButton = new Button();
-        private readonly Button startButton = new Button();
-        private readonly Button stopButton = new Button();
-        private readonly Button startupButton = new Button();
-        private readonly Button consoleButton = new Button();
+        private readonly Button refreshButton = new Touch();
+        private readonly Button calibrateButton = new Touch();
+        private readonly Button startButton = new Touch();
+        private readonly Button stopButton = new Touch();
+        private readonly Button startupButton = new Touch();
+        private readonly Button consoleButton = new Touch();
         private readonly NotifyIcon tray = new NotifyIcon();
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
 
@@ -89,9 +89,9 @@ namespace Oxp3AutoBypass
             settings.LastSessionUnclean = true;
             AppState.Save(settings);
             Text = "OneX Auto Bypass " + BuildInfo.Version + AppLang.T(411," — 터치 설정");
-            Font = new Font("Malgun Gothic", 10F);
-            ClientSize = new Size(900, 710);
-            MinimumSize = new Size(850, 710);
+            Font = new Font("Segoe UI", 10F);
+            ClientSize = new Size(1024, 680);
+            MinimumSize = new Size(800, 540);
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.Dpi;
             BuildUi();
@@ -149,28 +149,9 @@ namespace Oxp3AutoBypass
 
         private void BuildUi()
         {
-            TableLayoutPanel root = new TableLayoutPanel();
-            root.Dock = DockStyle.Fill; root.Padding = new Padding(18); root.ColumnCount = 1; root.RowCount = 9;
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
-            Label heading = new Label { Text = AppLang.T(417,"바이패스 자동 전환"), Dock = DockStyle.Fill,
-                Font = new Font(Font.FontFamily, 16F, FontStyle.Bold) };
-            FlowLayoutPanel top = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
-            heading.AutoSize = true;
-            top.Controls.Add(heading);
-            top.Controls.Add(new Label { Text = AppLang.T(418,"전환 잔량 (%)"), AutoSize = true, Margin = new Padding(16, 6, 4, 3) });
             targetInput.Minimum = ChargePolicy.MinimumTarget;
             targetInput.Maximum = ChargePolicy.FullChargePercent;
             targetInput.Value = policy.TargetPercent;
-            targetInput.Width = 72;
-            top.Controls.Add(targetInput);
             ConfigureButton(saveTarget, AppLang.T(419,"기준 저장"), async delegate {
                 int value = (int)targetInput.Value;
                 await Work(delegate {
@@ -187,7 +168,6 @@ namespace Oxp3AutoBypass
                     AppState.Log(message);
                 });
             });
-            top.Controls.Add(saveTarget);
             var languageBox=new System.Windows.Forms.ComboBox { DropDownStyle=System.Windows.Forms.ComboBoxStyle.DropDownList, Width=160, AccessibleName="Language" };
             languageBox.Items.AddRange(AppLang.Names);
             languageBox.SelectedIndex=AppLang.Saved;
@@ -195,13 +175,6 @@ namespace Oxp3AutoBypass
                 try { System.Windows.Forms.MessageBox.Show(this,AppLang.Save(languageBox.SelectedIndex),"Language"); }
                 catch(System.Exception err) { System.Windows.Forms.MessageBox.Show(this,err.Message,"Language"); }
             };
-            top.Controls.Add(languageBox);
-            root.Controls.Add(top, 0, 0);
-            deviceLabel.Dock = DockStyle.Fill; root.Controls.Add(deviceLabel, 0, 1);
-            valuesLabel.Dock = DockStyle.Fill; valuesLabel.Font = new Font(Font.FontFamily, 12F, FontStyle.Bold);
-            root.Controls.Add(valuesLabel, 0, 2);
-            calibrationLabel.Dock = DockStyle.Fill; root.Controls.Add(calibrationLabel, 0, 3);
-            FlowLayoutPanel calibrationButtons = new FlowLayoutPanel { Dock = DockStyle.Fill };
             ConfigureButton(refreshButton, AppLang.T(425,"읽기 / 다시 연결"), async delegate { await Work(delegate {
                 CancelAutomaticStart(AppLang.T(426,"사용자가 다시 연결하여 자동 시작 대기를 취소했습니다."));
                 Connect(); ReadLatest();
@@ -214,13 +187,6 @@ namespace Oxp3AutoBypass
                 if (!String.IsNullOrEmpty(comparison) && !exiting)
                     MessageBox.Show(this, comparison, AppLang.T(430,"OneXConsole 표시 대조"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
-            calibrationButtons.Controls.Add(refreshButton); calibrationButtons.Controls.Add(calibrateButton);
-            calibrationButtons.Controls.Add(consoleButton);
-            root.Controls.Add(calibrationButtons, 0, 4);
-            statusLabel.Dock = DockStyle.Fill; statusLabel.ForeColor = Color.FromArgb(25, 76, 105);
-            statusLabel.Font = new Font(Font.FontFamily, 11F, FontStyle.Bold); root.Controls.Add(statusLabel, 0, 5);
-            root.RowStyles[5].Height = Math.Max(78, 3 * statusLabel.Font.Height + statusLabel.Margin.Vertical + 8);
-            FlowLayoutPanel controls = new FlowLayoutPanel { Dock = DockStyle.Fill };
             ConfigureButton(startButton, AppLang.T(107,"자동 감시 시작"), async delegate { await Work(StartMonitoring); });
             ConfigureButton(stopButton, AppLang.T(121,"자동 감시 중지"), async delegate { await Work(StopMonitoring); });
             ConfigureButton(startupButton, AppLang.T(431,"로그인 자동 시작 켜기"), async delegate
@@ -238,17 +204,11 @@ namespace Oxp3AutoBypass
                     message = enable ? AppLang.T(434,"현재 Windows 계정의 로그인 자동 시작을 등록했습니다.") : AppLang.T(435,"로그인 자동 시작을 해제했습니다.");
                 });
             });
-            controls.Controls.Add(startButton); controls.Controls.Add(stopButton); controls.Controls.Add(startupButton);
-            root.Controls.Add(controls, 0, 6);
-            details.Dock = DockStyle.Fill; details.Multiline = true; details.ReadOnly = true;
-            details.ScrollBars = ScrollBars.Vertical; root.Controls.Add(details, 0, 7);
-            FlowLayoutPanel footer = new FlowLayoutPanel { Dock = DockStyle.Fill };
-            Button logs = new Button(); ConfigureButton(logs, AppLang.T(436,"로그 파일 열기"), delegate { OpenLog(); });
-            Button copy = new Button(); ConfigureButton(copy, AppLang.T(437,"진단 내용 복사"), delegate { CopyDiagnostics(); });
-            Button hide = new Button(); ConfigureButton(hide, AppLang.T(438,"창 숨기기 · 감시 유지"), delegate { HideToTray(); });
-            Button quit = new Button(); ConfigureButton(quit, AppLang.T(439,"프로그램 종료"), delegate { RequestExit(); });
-            footer.Controls.Add(logs); footer.Controls.Add(copy); footer.Controls.Add(hide); footer.Controls.Add(quit);
-            root.Controls.Add(footer, 0, 8); Controls.Add(root);
+            Button logs = new Touch(); ConfigureButton(logs, AppLang.T(436,"로그 파일 열기"), delegate { OpenLog(); });
+            Button copy = new Touch(); ConfigureButton(copy, AppLang.T(437,"진단 내용 복사"), delegate { CopyDiagnostics(); });
+            Button hide = new Touch(); ConfigureButton(hide, AppLang.T(438,"창 숨기기 · 감시 유지"), delegate { HideToTray(); });
+            Button quit = new Touch(); ConfigureButton(quit, AppLang.T(439,"프로그램 종료"), delegate { RequestExit(); });
+            BuildDashboard(languageBox, logs, copy, hide, quit);
             using (Stream iconStream = typeof(MainForm).Assembly.GetManifestResourceStream("Oxp3AutoBypass.AppIcon.ico"))
             {
                 if (iconStream == null) throw new InvalidOperationException(AppLang.T(440,"앱 아이콘 리소스를 찾지 못했습니다."));
@@ -267,8 +227,7 @@ namespace Oxp3AutoBypass
 
         private static void ConfigureButton(Button b, string text, EventHandler click)
         {
-            b.Text = text; b.AutoSize = true; b.MinimumSize = new Size(115, 32);
-            b.Margin = new Padding(0, 0, 8, 0); b.Click += click;
+            b.Text = text; b.Click += click;
         }
 
         private void HideToTray() { Hide(); resources.Reset(); AppState.Log("WINDOW_HIDDEN (monitoring unchanged)"); }

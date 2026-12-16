@@ -4,7 +4,7 @@
     <LangVersion>5</LangVersion><EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <ApplicationManifest>launcher.manifest</ApplicationManifest><AssemblyName>OXP3AutoBypass.Open</AssemblyName>
     <ApplicationIcon>..\assets\OXP3AutoBypass.ico</ApplicationIcon>
-    <Version>0.3.8</Version><GenerateAssemblyInfo>false</GenerateAssemblyInfo><Deterministic>true</Deterministic>
+    <Version>0.3.9</Version><GenerateAssemblyInfo>false</GenerateAssemblyInfo><Deterministic>true</Deterministic>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="All" />

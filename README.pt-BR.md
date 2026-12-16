@@ -4,7 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · **Português (BR)** · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> **v0.3.8 · 2026-12-13**  
+> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
+> **v0.3.9 · 2026-12-16**  
 > O app aceita 8 idiomas e usa o idioma do Windows por padrão. Altere em configurações, no topo, feche o app por completo e abra-o novamente. Para o limite de 95%, use 95% no OneXConsole. Os demais exigem 100%.
 
 # OneX Auto Bypass
@@ -17,7 +18,7 @@ Ativa a alimentação direta quando a bateria atinge o nível escolhido com o ca
 > [!WARNING]
 > **A instalação e o uso são de responsabilidade de quem instala o programa.** Ferramenta não oficial. Faça backup dos dados e das configurações antes de começar.
 
-**[Baixar · v0.3.8 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.8/OneX_Auto_Bypass_v0_3_8.zip)** · [Guia completo · 한국어](README_KO.md)
+**[Baixar · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [Guia completo · 한국어](README_KO.md)
 
 ## Primeiros passos
 
