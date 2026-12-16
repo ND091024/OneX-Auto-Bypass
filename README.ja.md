@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
-> **v0.3.9 · 2026-12-16**  
+> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.10.md)  
+> **v0.3.10 · 2026-12-16**  
 > アプリが8言語に対応しました。既定は Windows の表示言語です。設定画面上部で変更後、アプリを完全に終了して再起動してください。 95% の場合は OneXConsole の上限も 95% に、その他の場合は 100% に設定します。
 
 # OneX Auto Bypass
@@ -18,7 +18,7 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [詳細ガイド · 한국어](README_KO.md)
+**[ダウンロード · v0.3.10 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/OneX_Auto_Bypass_v0_3_10.zip)** · [詳細ガイド · 한국어](README_KO.md)
 
 ## 導入手順
 

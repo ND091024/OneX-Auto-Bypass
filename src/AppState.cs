@@ -155,8 +155,9 @@ namespace Oxp3AutoBypass
 
         // Read only the current account's exact task. Call at startup or after
         // an explicit registration change, never from the ten-second EC poll.
-        public static string ReadStartupDescription()
+        public static string ReadStartupDescription(out bool? registered)
         {
+            registered=null;
             object service = null, folder = null, task = null;
             string taskName = AppLang.T(263,"(현재 SID 확인 전)");
             try
@@ -169,7 +170,8 @@ namespace Oxp3AutoBypass
                 try { task = InvokeCom(folder, "GetTask", BindingFlags.InvokeMethod, taskName); }
                 catch (Exception ex)
                 {
-                    if (IsTaskNotFound(ex)) return AppLang.T(264,"예약 작업: \\") + taskName + AppLang.T(265," — 미등록") +
+                    if (IsTaskNotFound(ex)) registered=false;
+                    if (registered==false) return AppLang.T(264,"예약 작업: \\") + taskName + AppLang.T(265," — 미등록") +
                         Environment.NewLine + AppLang.T(266,"기본 설치 경로: ") + InstalledExecutablePath;
                     throw;
                 }
@@ -209,6 +211,10 @@ namespace Oxp3AutoBypass
                 text.Append(AppLang.T(279," | 현재 실행 파일과 일치: ")).Append(currentPath ? AppLang.T(277,"예") : AppLang.T(278,"아니오"));
                 text.AppendLine().Append(AppLang.T(280,"자동 시작 인수 / 작업 폴더: ")).Append(
                     expectedArguments && expectedDirectory ? AppLang.T(281,"일치") : AppLang.T(282,"확인 필요"));
+                var trigger=document.SelectSingleNode("/t:Task/t:Triggers/t:LogonTrigger",namespaces);
+                if(!enabled)registered=false;
+                else if(expectedPath && currentPath && expectedArguments && expectedDirectory && trigger!=null &&
+                    trigger.SelectSingleNode("t:Enabled[text()='false']",namespaces)==null && File.Exists(InstalledExecutablePath))registered=true;
                 if (!expectedPath || !currentPath || !expectedArguments || !expectedDirectory)
                     text.AppendLine().Append(AppLang.T(283,"다른 실행 경로 또는 설정이 감지됐습니다. Install.cmd로 설치한 본체에서 자동 시작 설정을 확인하세요."));
                 return text.ToString();

@@ -48,6 +48,51 @@ namespace Oxp3AutoBypass{
             }
             g.Restore(state);
         }
+        static string LoginTitle(){return L("로그인 자동 시작|Start at sign-in|ログイン時に起動|登录时启动|Inicio automático|Início automático|Autostart|Démarrage auto");}
+        internal static string LoginState(bool pref,bool? actual,bool saving){
+            if(saving)return L("변경 중|Saving|変更中|保存中|Guardando|Salvando|Speichern|En cours");
+            if(actual!=pref)return L("확인 필요|Check|要確認|需确认|Revisar|Verificar|Prüfen|À vérifier");
+            return pref?L("켜짐|ON|オン|已开启|Activado|Ativado|Ein|Activé"):L("꺼짐|OFF|オフ|已关闭|Desactivado|Desativado|Aus|Désactivé");
+        }
+        internal static void PaintSwitch(Graphics g,Rectangle r,bool pref,bool? actual,bool saving,bool enabled,float scale){
+            bool warn=actual!=pref || saving;
+            bool on=pref && !warn;
+            Color accent=warn?(Dark?Color.FromArgb(255,199,100):Color.FromArgb(146,76,0)):on?Blue:Muted;
+            float w=r.Width,h=r.Height,u=Math.Min(scale,Math.Min(w/158f,h/46f));
+            if(u<=0)return;
+            g.SmoothingMode=SmoothingMode.AntiAlias;
+            Round(g,new RectangleF(1,1,w-2,h-2),9*u,on?Tint:Surface,on||warn?accent:Edge);
+            float sw=48*u,sh=26*u,x=w-sw-10*u,y=(h-sh)/2;
+            Round(g,new RectangleF(x,y,sw,sh),sh/2,on?ActionFill:warn?accent:Color.FromArgb(99,112,129),Color.Transparent);
+            float d=sh-6*u;
+            using(var b=new SolidBrush(warn && Dark?Canvas:Color.White))
+                g.FillEllipse(b,x+3*u+(warn?.5f:on?1f:0f)*(sw-sh),y+3*u,d,d);
+            float end=x-13*u;
+            string title=LoginTitle();
+            Print(g,title,new RectangleF(10*u,h/2-21*u,end,19*u),Math.Min(12*u,end/(title.Length*(AppLang.Index==0||AppLang.Index==2?.94f:.57f))),Ink,true);
+            string state=LoginState(pref,actual,saving);
+            Print(g,state,new RectangleF(10*u,h/2-2*u,end,23*u),Math.Min(16*u,end/Math.Max(1,state.Length*(AppLang.Index==0?.98f:.63f))),accent,true);
+            if(!enabled && !saving){
+                float a=x-18*u,b=h/2+8*u;
+                using(var p=new Pen(Muted,1.5f*u)){
+                    g.DrawArc(p,a+2*u,b-6*u,6*u,9*u,180,180);g.DrawRectangle(p,a,b-2*u,10*u,8*u);
+                }
+            }
+        }
+        sealed class LoginSwitch:Button{
+            bool pref,saving;bool? actual;
+            internal LoginSwitch(){DoubleBuffered=true;UseMnemonic=false;AccessibleRole=AccessibleRole.CheckButton;}
+            internal void Sync(bool p,bool? a,bool s){
+                pref=p;actual=a;saving=s;
+                string value=LoginTitle()+" · "+LoginState(p,a,s);
+                if(Text!=value){Text=value;AccessibleName=value;Invalidate();}
+            }
+            protected override void OnPaint(PaintEventArgs e){
+                e.Graphics.Clear(Parent==null?Canvas:Parent.BackColor);
+                PaintSwitch(e.Graphics,ClientRectangle,pref,actual,saving,Enabled,Font.GetHeight(e.Graphics)/17f);
+                if(Focused && ShowFocusCues && Width>12 && Height>12)ControlPaint.DrawFocusRectangle(e.Graphics,new Rectangle(5,5,Width-10,Height-10),ForeColor,BackColor);
+            }
+        }
         sealed class Touch:Button{
             bool over,down;
             internal Touch(){DoubleBuffered=true;UseMnemonic=false;}
@@ -88,7 +133,7 @@ namespace Oxp3AutoBypass{
                 Round(g,new RectangleF(0,(Height-s)/2,s,s),s*.24f,ActionFill,Color.Transparent);
                 Glyph(g,"bolt",s*.12f,Height/2-s*.38f,s*.76f,Color.White);
                 Print(g,"Auto Bypass",new RectangleF(s+9,0,Width-s-9,Height*.62f),18*u,Ink,true);
-                Print(g,"ONEX   /   v"+BuildInfo.Version,new RectangleF(s+9,Height*.50f,Width-s-9,Height*.45f),11*u,Muted,true);
+                Print(g,"v"+BuildInfo.Version,new RectangleF(s+9,Height*.50f,Width-s-9,Height*.45f),11*u,Muted,true);
             }
         }
         static TableLayoutPanel Grid(float[] columns,params float[] rows){

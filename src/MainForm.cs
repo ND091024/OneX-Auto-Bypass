@@ -72,7 +72,9 @@ namespace Oxp3AutoBypass
         private readonly Button calibrateButton = new Touch();
         private readonly Button startButton = new Touch();
         private readonly Button stopButton = new Touch();
-        private readonly Button startupButton = new Touch();
+        private readonly LoginSwitch startupButton = new LoginSwitch();
+        private bool? registered;
+        private bool savingLogin;
         private readonly Button consoleButton = new Touch();
         private readonly NotifyIcon tray = new NotifyIcon();
         private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -125,7 +127,7 @@ namespace Oxp3AutoBypass
             if (IsDisposed || Disposing || exiting) return;
             await Work(delegate
             {
-                startupTaskDescription = AppState.ReadStartupDescription();
+                startupTaskDescription = AppState.ReadStartupDescription(out registered);
                 AppState.Log("STARTUP_TASK " + startupTaskDescription);
                 if (!autoLaunch || !settings.AutomaticOnLogin || !settings.ManualStartConfirmed037 || previousUnclean)
                 {
@@ -189,20 +191,38 @@ namespace Oxp3AutoBypass
             });
             ConfigureButton(startButton, AppLang.T(107,"자동 감시 시작"), async delegate { await Work(StartMonitoring); });
             ConfigureButton(stopButton, AppLang.T(121,"자동 감시 중지"), async delegate { await Work(StopMonitoring); });
-            ConfigureButton(startupButton, AppLang.T(431,"로그인 자동 시작 켜기"), async delegate
+            ConfigureButton(startupButton, LoginTitle(), async delegate
             {
+                if(busy || exiting || savingLogin)return;
+                bool enable=!settings.AutomaticOnLogin;
+                if(registered!=settings.AutomaticOnLogin){
+                    var answer=MessageBox.Show(this,L("로그인 자동 시작을 켤까요? 예는 켜기, 아니요는 끄기입니다.|Enable startup? Yes enables it, No disables it.|自動起動を有効にしますか？ はいで有効、いいえで無効。|启用登录启动？是为开启，否为关闭。|¿Activar el inicio? Sí activa y No desactiva.|Ativar início? Sim ativa, Não desativa.|Autostart aktivieren? Ja aktiviert, Nein deaktiviert.|Activer le démarrage ? Oui active, Non désactive."),LoginTitle(),MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question,MessageBoxDefaultButton.Button3);
+                    if(answer==DialogResult.Cancel || busy || exiting)return;
+                    enable=answer==DialogResult.Yes;
+                }
+                savingLogin=true;
+                try {
                 await Work(delegate
                 {
-                    bool enable = !settings.AutomaticOnLogin;
                     if (!enable) CancelAutomaticStart(AppLang.T(432,"로그인 자동 시작을 꺼서 이번 자동 시작 대기도 취소했습니다."));
-                    if (enable && (!IsCalibrated() || policy.Status != PolicyStatus.Monitoring))
-                        throw new InvalidOperationException(AppLang.T(433,"최초 확인을 마치고 자동 감시를 시작한 뒤 등록하세요."));
-                    AppState.SetStartup(enable);
-                    settings.AutomaticOnLogin = enable; AppState.Save(settings);
-                    startupTaskDescription = AppState.ReadStartupDescription();
+                    bool previous=settings.AutomaticOnLogin;
+                    try {
+                        AppState.SetStartup(enable);
+                        settings.AutomaticOnLogin=enable;
+                        AppState.Save(settings);
+                    } catch {
+                        settings.AutomaticOnLogin=previous;
+                        throw;
+                    } finally {
+                        startupTaskDescription=AppState.ReadStartupDescription(out registered);
+                    }
+                    if(registered!=enable)throw new InvalidOperationException(LoginTitle()+" · "+LoginState(enable,registered,false));
                     AppState.Log("STARTUP_TASK " + startupTaskDescription);
-                    message = enable ? AppLang.T(434,"현재 Windows 계정의 로그인 자동 시작을 등록했습니다.") : AppLang.T(435,"로그인 자동 시작을 해제했습니다.");
+                    if(enable && !settings.ManualStartConfirmed037)
+                        message=LoginTitle()+" · "+LoginState(true,true,false)+"  /  "+AppLang.T(433,"최초 확인을 마치고 자동 감시 시작을 한 번 눌러 주세요.");
+                    else message = enable ? AppLang.T(434,"현재 Windows 계정의 로그인 자동 시작을 등록했습니다.") : AppLang.T(435,"로그인 자동 시작을 해제했습니다.");
                 });
+                } finally {savingLogin=false;if(!IsDisposed && !Disposing)UpdateUi();}
             });
             Button logs = new Touch(); ConfigureButton(logs, AppLang.T(436,"로그 파일 열기"), delegate { OpenLog(); });
             Button copy = new Touch(); ConfigureButton(copy, AppLang.T(437,"진단 내용 복사"), delegate { CopyDiagnostics(); });
@@ -345,6 +365,8 @@ namespace Oxp3AutoBypass
             {
                 if (startupWaitActive) CancelAutomaticStart(AppLang.T(483,"기기 처리 오류로 자동 시작 대기를 중단했습니다."));
                 message = ex.Message; AppState.Log("ERROR " + ex);
+                if (action == (Action)Calibrate && !exiting && !IsDisposed)
+                    MessageBox.Show(this, message, calibrateButton.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             finally
             {
@@ -383,7 +405,8 @@ namespace Oxp3AutoBypass
             if (hardware != null) hardware.Dispose();
             hardware = candidate; latest = null;
             AppState.Log(hardware.Device.ToString()); AppState.Log(hardware.MethodDescription);
-            if (!IsCalibrated()) calibrationStep = 0;
+            if (afterResume || calibrationFingerprint != hardware.Device.Fingerprint ||
+                calibrationBinding != hardware.Device.Profile.Binding) calibrationStep = 0;
         }
 
         private bool IsCalibrated()
@@ -507,13 +530,21 @@ namespace Oxp3AutoBypass
             CancelAutomaticStart(AppLang.T(503,"사용자가 최초 확인을 선택하여 자동 시작 대기를 취소했습니다."));
             if (policy.Status == PolicyStatus.Monitoring || policy.OwnsBypass)
                 throw new InvalidOperationException(AppLang.T(504,"자동 감시를 먼저 중지하세요."));
-            ReadLatest();
-            ChargeSample s = latest.Sample;
-            if (!s.ReadSucceeded) throw new InvalidOperationException(latest.Error);
-            if (s.ChargeLimitPercent != policy.RequiredLimit) throw new InvalidOperationException(AppLang.T(505,"OneXConsole에서 충전 상한을 ") + policy.RequiredLimit + AppLang.T(506,"%로 설정하세요."));
-            if (s.Ac != AcState.Connected || s.BatteryPercent < 0)
-                throw new InvalidOperationException(AppLang.T(507,"충전기를 연결한 상태에서 최초 확인을 진행하세요."));
             int expected = calibrationStep == 1 ? 1 : 0;
+            ChargeSample s;
+            for (int attempt = 0; ; attempt++)
+            {
+                ReadLatest();
+                s = latest.Sample;
+                if (!s.ReadSucceeded) throw new InvalidOperationException(latest.Error);
+                if (s.ChargeLimitPercent != policy.RequiredLimit) throw new InvalidOperationException(AppLang.T(505,"OneXConsole에서 충전 상한을 ") + policy.RequiredLimit + AppLang.T(506,"%로 설정하세요."));
+                if (s.Ac != AcState.Connected || s.BatteryPercent < 0)
+                    throw new InvalidOperationException(AppLang.T(507,"충전기를 연결한 상태에서 최초 확인을 진행하세요."));
+                AppState.Log("CALIBRATION step=" + (calibrationStep+1) + " EC=" + s.BypassMode +
+                    " expected=" + expected + " limit=" + s.ChargeLimitPercent + " attempt=" + (attempt+1));
+                if (attempt >= 3 || s.BypassMode == expected || (s.BypassMode != 0 && s.BypassMode != 1)) break;
+                System.Threading.Thread.Sleep(400);
+            }
             if (s.BypassMode != expected)
                 throw new InvalidOperationException(AppLang.T(508,"예상한 ") + (expected == 0 ? "OFF" : AppLang.T(509,"절전·종료 시 해제되는 ON")) +
                     AppLang.T(510," 상태와 다릅니다. OneXConsole에서 해당 모드를 수동으로 선택한 뒤 다시 확인하세요. 현재 값: ") + s.BypassMode);
@@ -536,7 +567,13 @@ namespace Oxp3AutoBypass
             {
                 settings.CalibratedFingerprint = calibrationFingerprint;
                 settings.CalibratedProfileBinding = calibrationBinding;
-                settings.CalibratedAtUtc = DateTime.UtcNow.ToString("o"); AppState.Save(settings);
+                settings.CalibratedAtUtc = DateTime.UtcNow.ToString("o");
+                try { AppState.Save(settings); }
+                catch {
+                    settings.CalibratedFingerprint = settings.CalibratedProfileBinding = settings.CalibratedAtUtc = "";
+                    calibrationStep = 2;
+                    throw;
+                }
                 message = AppLang.T(512,"수동 OFF → ON → OFF 대조 완료. 이제 자동 감시를 시작할 수 있습니다.");
                 calibrationStep = 0;
             }
@@ -956,8 +993,8 @@ namespace Oxp3AutoBypass
             startButton.Enabled = !busy && (calibrated || hardware == null) && policy.Status != PolicyStatus.Monitoring && !policy.OwnsBypass;
             stopButton.Enabled = !busy && hardware != null;
             consoleButton.Enabled = !busy && !exiting && hardware != null;
-            startupButton.Enabled = !busy && (settings.AutomaticOnLogin || (calibrated && policy.Status == PolicyStatus.Monitoring));
-            startupButton.Text = settings.AutomaticOnLogin ? AppLang.T(578,"로그인 자동 시작 끄기") : AppLang.T(431,"로그인 자동 시작 켜기");
+            startupButton.Enabled = !busy && !exiting && !savingLogin;
+            startupButton.Sync(settings.AutomaticOnLogin,registered,savingLogin);
         }
 
         private async void OnFormClosing(object sender, FormClosingEventArgs e)

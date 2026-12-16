@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · **简体中文** · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> [Smart Boost UI · ◐ Black / White](RELEASE_NOTES_v0.3.9.md)  
-> **v0.3.9 · 2026-12-16**  
+> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.10.md)  
+> **v0.3.10 · 2026-12-16**  
 > 应用现支持 8 种语言，默认跟随 Windows 显示语言。在设置顶部中更改后，请完全退出并重新打开应用。 阈值为 95% 时，OneXConsole 上限也应为 95%。其他阈值要求上限为 100%。
 
 # OneX Auto Bypass
@@ -18,7 +18,7 @@
 > [!WARNING]
 > **安装和使用本软件的责任由安装者本人承担。** 这是非官方工具。请先备份数据和设置。
 
-**[下载 · v0.3.9 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.9/OneX_Auto_Bypass_v0_3_9.zip)** · [详细指南 · 한국어](README_KO.md)
+**[下载 · v0.3.10 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/OneX_Auto_Bypass_v0_3_10.zip)** · [详细指南 · 한국어](README_KO.md)
 
 ## 快速入门
 
