@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [Español](README.es.md) · **Português (BR)** · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.10.md)  
-> **v0.3.10 · 2026-12-16**  
+> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.11.md)  
+> **v0.3.11 · 2026-12-16**  
 > O app aceita 8 idiomas e usa o idioma do Windows por padrão. Altere em configurações, no topo, feche o app por completo e abra-o novamente. Para o limite de 95%, use 95% no OneXConsole. Os demais exigem 100%.
 
 # OneX Auto Bypass
@@ -18,11 +18,11 @@ Ativa a alimentação direta quando a bateria atinge o nível escolhido com o ca
 > [!WARNING]
 > **A instalação e o uso são de responsabilidade de quem instala o programa.** Ferramenta não oficial. Faça backup dos dados e das configurações antes de começar.
 
-**[Baixar · v0.3.10 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/OneX_Auto_Bypass_v0_3_10.zip)** · [Guia completo · 한국어](README_KO.md)
+**[Baixar · v0.3.11 Setup.exe](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/OneX_Auto_Bypass_Setup_v0.3.11.exe)** · [Guia completo · 한국어](README_KO.md) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/SHA256SUMS.txt)
 
 ## Primeiros passos
 
-1. Extraia todo o ZIP em uma nova pasta com permissão de gravação e execute `Install.cmd`. No OneXConsole, defina o limite de carga em **95%** e desligue o bypass.
+1. Feche o aplicativo e os jogos e execute o instalador. `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 2. X2 Mini Pro e APEX exigem PawnIO 2.2.0. Feche totalmente o OneXConsole após cada alteração, antes de cada verificação e durante o monitoramento. OXP3 e X2 Mini dispensam PawnIO.
 3. Conecte o carregador. No OneXConsole, passe de OFF para ON temporário (desativado ao suspender ou desligar) e volte para OFF. Confirme cada etapa no aplicativo.
 

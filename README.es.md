@@ -4,8 +4,8 @@
 
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · **Español** · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.10.md)  
-> **v0.3.10 · 2026-12-16**  
+> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.11.md)  
+> **v0.3.11 · 2026-12-16**  
 > La aplicación admite 8 idiomas y usa el de Windows por defecto. Cámbielo en el selector superior de ajustes, cierre la aplicación por completo y vuelva a abrirla. Para el umbral del 95 %, use el límite del 95 % en OneXConsole. Los demás requieren el 100 %.
 
 # OneX Auto Bypass
@@ -18,11 +18,11 @@ Activa la alimentación directa al alcanzar el nivel de batería elegido con el 
 > [!WARNING]
 > **La instalación y el uso son responsabilidad de quien instala el programa.** Herramienta no oficial. Guarda una copia de tus datos y ajustes antes de empezar.
 
-**[Descargar · v0.3.10 ZIP](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/OneX_Auto_Bypass_v0_3_10.zip)** · [Guía completa · 한국어](README_KO.md)
+**[Descargar · v0.3.11 Setup.exe](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/OneX_Auto_Bypass_Setup_v0.3.11.exe)** · [Guía completa · 한국어](README_KO.md) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/SHA256SUMS.txt)
 
 ## Primeros pasos
 
-1. Extrae todo el ZIP en una carpeta nueva con permisos de escritura y ejecuta `Install.cmd`. En OneXConsole fija el límite de carga en **95 %** y desactiva el bypass.
+1. Cierra la aplicación y los juegos y ejecuta el instalador. `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 2. X2 Mini Pro y APEX requieren PawnIO 2.2.0. Cierra OneXConsole por completo después de cada cambio, antes de cada comprobación y durante la supervisión. OXP3 y X2 Mini no requieren PawnIO.
 3. Conecta el cargador. En OneXConsole pasa de OFF a ON temporal (se desactiva al suspender o apagar) y vuelve a OFF. Confirma cada paso en la aplicación.
 

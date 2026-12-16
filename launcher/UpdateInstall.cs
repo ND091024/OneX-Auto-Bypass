@@ -36,7 +36,7 @@ namespace Oxp3AutoBypass
             string shortcutNotice = "";
             try { Shortcut(); }
             catch (Exception e) { shortcutNotice = AppLang.T(692,"\r\n바로가기 갱신 실패: ") + e.Message; }
-            MessageBox.Show("OneX Auto Bypass " + BuildInfo.Version + AppLang.T(693," 설치 완료.\r\n기존 최초 확인과 로그인 예약 작업은 유지했습니다.\r\n패드 상태를 확인한 뒤 바로 가기로 열고 ‘자동 감시 시작’을 한 번 누르세요. 설치만으로 본체가 실행되지 않습니다.") + shortcutNotice,
+            MessageBox.Show("OneX Auto Bypass " + BuildInfo.Version + AppLang.T(693," 설치 완료.\r\n기존 최초 확인과 로그인 예약 작업은 유지했습니다.\r\n패드 상태를 확인한 뒤 바로 가기로 열고 ‘자동 감시 시작’을 한 번 누르세요. 설치만으로 본체가 실행되지 않습니다.") + "\r\n\r\n" + Root + shortcutNotice,
                 "OneX Auto Bypass", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

@@ -1,19 +1,13 @@
-# OneX-Auto-Bypass
+# OneX Auto Bypass v0.3.11
 
-**대상 기기 | 395+ · 388 · G3E 탑재 ONEXPLAYER 중 아래 4개 모델**
+**Windows 11 x64 · [OneX_Auto_Bypass_Setup_v0.3.11.exe](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/OneX_Auto_Bypass_Setup_v0.3.11.exe) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/SHA256SUMS.txt)**
 
-기본 지원 모델은 ONEXPLAYER 3(OXP3)입니다. X2 Mini, X2 Mini Pro, APEX(AMD)는 실험 지원 모델입니다. 같은 칩을 사용해도 보드 모델이 일치해야 합니다.
+감시 중지와 바이패스 OFF를 확인하고 앱을 종료하세요. 설치 후 바탕화면 OXP3 Auto Bypass로 실행합니다. 유효한 기존 보정과 예약 작업을 유지합니다. 보정이 없다면 충전기를 연결한 뒤 OneXConsole에서 OFF → 절전·종료 시 해제 ON → OFF를 수동으로 선택하면서 각 단계를 확인하세요.
 
-> [!WARNING]
-> **설치 및 사용에 대한 책임은 설치자 본인에게 있습니다.**
->
-> 이 앱은 기기의 충전 및 바이패스 상태를 변경합니다. 기종이나 펌웨어에 따라 충전 중단, 예상치 못한 방전 또는 전원 불안정이 발생할 수 있습니다. 설치 전에 지원 기종과 필수 조건을 확인하고, 이상이 생기면 자동 감시를 중지한 뒤 제조사 도구에서 충전 상태를 확인하세요.
->
-> 제조사의 공식 제품이 아닌 개인 제작 도구입니다. 설치자는 기기와의 호환성을 확인하고 중요한 데이터를 백업한 뒤 설치 여부를 직접 결정하세요. 모든 환경에서의 정상 동작은 보장되지 않습니다.
->
-> 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
+설치 파일 하나를 실행하고 관리자 권한을 승인하세요. 별도 압축 해제는 필요 없습니다. 비공식 도구이며 설치와 사용 책임은 사용자에게 있습니다. 실제 기기에서 설치와 재부팅은 검증하지 못했습니다.
 
-[v0.3.10 ZIP 다운로드 · 395+ / 388 / G3E 대상 모델](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/OneX_Auto_Bypass_v0_3_10.zip) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.10/SHA256SUMS.txt) · [설치 안내](../README.md)
+## English
 
+Stop monitoring, verify bypass OFF and exit. Use the OXP3 Auto Bypass desktop shortcut after installation. Valid calibration and existing login tasks are retained. If needed, manually select OFF → ON until sleep or shutdown → OFF in OneXConsole and confirm each step with AC connected.
 
-**v0.3.10** · 앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
+Run the single installer and approve elevation. No manual extraction is needed. Unofficial software. Install and use at your own risk. Hardware installation and reboot have not been verified.

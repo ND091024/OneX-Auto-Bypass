@@ -1,0 +1,56 @@
+name: Verify OneX Auto Bypass Setup 0.3.11
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/setup-0.3.11.yml', 'setup/**', '**.cs', '**.ps1', '**.manifest', '**.cmd']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and run regression checks
+        shell: cmd
+        run: |
+          call Build.cmd || exit /b 1
+          python tests/check_input.py || exit /b 1
+          python .github/state_test.py || exit /b 1
+          "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /codepage:65001 /reference:Microsoft.CSharp.dll StateTest.cs || exit /b 1
+          StateTest.exe || exit /b 1
+          dotnet run --project tests/PolicyTests.csproj || exit /b 1
+          python setup/package.py || exit /b 1
+      - uses: actions/upload-artifact@v4
+        if: github.event.before == 'fb1151e847d6603a31eacb4f39a445a22eacd5c2'
+        with:
+          name: setup-0.3.11
+          path: |
+            out/OneX_Auto_Bypass_Setup_v0.3.11.exe
+            out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 2
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.event.before == 'fb1151e847d6603a31eacb4f39a445a22eacd5c2' && github.event.head_commit.message == 'Release OneX Auto Bypass v0.3.11 Setup' && github.repository == 'ND091024/OneX-Auto-Bypass' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup-0.3.11
+          path: out
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create v0.3.11 out/OneX_Auto_Bypass_Setup_v0.3.11.exe out/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OneX Auto Bypass v0.3.11" --notes-file RELEASE_NOTES_v0.3.11.md --latest
+          gh release download v0.3.11 -D "$RUNNER_TEMP/check"
+          (cd "$RUNNER_TEMP/check" && sha256sum -c SHA256SUMS.txt)
+          cmp out/OneX_Auto_Bypass_Setup_v0.3.11.exe "$RUNNER_TEMP/check/OneX_Auto_Bypass_Setup_v0.3.11.exe"
