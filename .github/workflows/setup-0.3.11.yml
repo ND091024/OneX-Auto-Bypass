@@ -16,14 +16,14 @@ jobs:
         shell: cmd
         run: |
           call Build.cmd || exit /b 1
-          python tests/check_input.py || exit /b 1
+          python -X utf8 tests/check_input.py || exit /b 1
           python .github/state_test.py || exit /b 1
           "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /codepage:65001 /reference:Microsoft.CSharp.dll StateTest.cs || exit /b 1
           StateTest.exe || exit /b 1
           dotnet run --project tests/PolicyTests.csproj || exit /b 1
           python setup/package.py || exit /b 1
       - uses: actions/upload-artifact@v4
-        if: github.event.before == 'fb1151e847d6603a31eacb4f39a445a22eacd5c2'
+        if: github.event.before == '681f7bac9766f6cc1dba7e84a84136a8220bdcb3'
         with:
           name: setup-0.3.11
           path: |
@@ -34,7 +34,7 @@ jobs:
   release:
     needs: verify
     runs-on: ubuntu-latest
-    if: github.event.before == 'fb1151e847d6603a31eacb4f39a445a22eacd5c2' && github.event.head_commit.message == 'Release OneX Auto Bypass v0.3.11 Setup' && github.repository == 'ND091024/OneX-Auto-Bypass' && github.ref == 'refs/heads/main'
+    if: github.event.before == '681f7bac9766f6cc1dba7e84a84136a8220bdcb3' && github.event.head_commit.message == 'Release OneX Auto Bypass v0.3.11 Setup' && github.repository == 'ND091024/OneX-Auto-Bypass' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     steps:
