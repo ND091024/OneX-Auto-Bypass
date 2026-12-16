@@ -4,9 +4,10 @@
 
 [한국어](README.md) · [English](README.en.md) · **日本語** · [简体中文](README.zh-CN.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.11.md)  
-> **v0.3.11 · 2026-12-16**  
-> アプリが8言語に対応しました。既定は Windows の表示言語です。設定画面上部で変更後、アプリを完全に終了して再起動してください。 95% の場合は OneXConsole の上限も 95% に、その他の場合は 100% に設定します。
+> [Login ON/OFF · OFF → ON → OFF](RELEASE_NOTES_v0.3.12.md)  
+> 非表示と X では監視状態を維持します。終了は右下にあります。  
+> **v0.3.12 · 2026-12-16**  
+> アプリが8言語に対応しました。既定は Windows の表示言語です。機器・診断で変更後、アプリを完全に終了して再起動してください。 95% の場合は OneXConsole の上限も 95% に、その他の場合は 100% に設定します。
 
 # OneX Auto Bypass
 
@@ -18,11 +19,11 @@
 > [!WARNING]
 > **インストールと使用はご自身の責任で行ってください。** 非公式ツールです。事前にデータと設定をバックアップしてください。
 
-**[ダウンロード · v0.3.11 Setup.exe](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/OneX_Auto_Bypass_Setup_v0.3.11.exe)** · [詳細ガイド · 한국어](README_KO.md) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.11/SHA256SUMS.txt)
+**[ダウンロード · v0.3.12 Setup.exe](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.12/OneX_Auto_Bypass_Setup_v0.3.12.exe)** · [詳細ガイド · 한국어](README_KO.md) · [SHA-256](https://github.com/ND091024/OneX-Auto-Bypass/releases/download/v0.3.12/SHA256SUMS.txt)
 
 ## 導入手順
 
-1. アプリとゲームを終了し、インストーラーを実行してください。 `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
+1. アプリとゲームを終了し、インストーラーを実行してください。 `OneX_Auto_Bypass_Setup_v0.3.12.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 2. X2 Mini Pro と APEX では PawnIO 2.2.0 が必要です。設定変更後は毎回 OneXConsole を完全に終了してから確認し、監視中も起動しないでください。OXP3 と X2 Mini では PawnIO は不要です。
 3. 充電器を接続し、OneXConsole で OFF → 一時 ON（スリープ・終了時に解除）→ OFF の順に切り替え、各段階でアプリの確認ボタンを押します。
 

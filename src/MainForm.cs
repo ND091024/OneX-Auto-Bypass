@@ -181,7 +181,11 @@ namespace Oxp3AutoBypass
                 CancelAutomaticStart(AppLang.T(426,"사용자가 다시 연결하여 자동 시작 대기를 취소했습니다."));
                 Connect(); ReadLatest();
                 message = latest.Sample.ReadSucceeded ? AppLang.T(427,"읽기 완료. 배터리 설정을 변경하지 않았습니다.") : AppLang.T(414,"기기 읽기 실패: ") + latest.Error; }); });
-            ConfigureButton(calibrateButton, AppLang.T(428,"현재 OFF 확인 (1/3)"), async delegate { await Work(Calibrate); });
+            ConfigureButton(calibrateButton, AppLang.T(428,"현재 OFF 확인 (1/3)"), async delegate {
+                if(calibrationStep==0 && IsCalibrated() &&
+                    MessageBox.Show(this,L("기존 보정 대신 최초 확인을 다시 진행할까요? 기존 보정을 사용하려면 아니요를 누르세요.|Repeat calibration? Choose No to keep using the previous calibration.|初回確認をやり直しますか？|重新校准？|¿Repetir la calibración?|Refazer a calibração?|Kalibrierung wiederholen?|Recommencer la calibration ?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                if(!busy && !exiting && calibrateButton.Enabled)await Work(Calibrate);
+            });
             ConfigureButton(consoleButton, AppLang.T(429,"콘솔 표시 대조"), async delegate
             {
                 string comparison = null;
@@ -227,21 +231,21 @@ namespace Oxp3AutoBypass
             Button logs = new Touch(); ConfigureButton(logs, AppLang.T(436,"로그 파일 열기"), delegate { OpenLog(); });
             Button copy = new Touch(); ConfigureButton(copy, AppLang.T(437,"진단 내용 복사"), delegate { CopyDiagnostics(); });
             Button hide = new Touch(); ConfigureButton(hide, AppLang.T(438,"창 숨기기 · 감시 유지"), delegate { HideToTray(); });
-            Button quit = new Touch(); ConfigureButton(quit, AppLang.T(439,"프로그램 종료"), delegate { RequestExit(); });
-            BuildDashboard(languageBox, logs, copy, hide, quit);
+            Button quit = new Touch(); ConfigureButton(quit, AppLang.T(439,"프로그램 종료"), delegate { ConfirmExit(); });
             using (Stream iconStream = typeof(MainForm).Assembly.GetManifestResourceStream("Oxp3AutoBypass.AppIcon.ico"))
             {
                 if (iconStream == null) throw new InvalidOperationException(AppLang.T(440,"앱 아이콘 리소스를 찾지 못했습니다."));
                 appIcon = new Icon(iconStream);
             }
-            Icon = appIcon;
+            ShowIcon = true; Icon = appIcon;
+            BuildDashboard(languageBox, logs, copy, hide, quit);
             trayIcon = new Icon(appIcon, SystemInformation.SmallIconSize);
             tray.Icon = trayIcon; tray.Text = "OneX Auto Bypass"; tray.Visible = true;
             trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add(AppLang.T(441,"창 열기"), null, delegate { ShowWindow(); });
             trayMenu.Items.Add(AppLang.T(436,"로그 파일 열기"), null, delegate { OpenLog(); });
             trayMenu.Items.Add(AppLang.T(437,"진단 내용 복사"), null, delegate { CopyDiagnostics(); });
-            trayMenu.Items.Add(AppLang.T(111,"종료"), null, delegate { RequestExit(); }); tray.ContextMenuStrip = trayMenu;
+            trayMenu.Items.Add(AppLang.T(111,"종료"), null, delegate { ConfirmExit(); }); tray.ContextMenuStrip = trayMenu;
             tray.DoubleClick += delegate { ShowWindow(); };
         }
 
@@ -365,6 +369,7 @@ namespace Oxp3AutoBypass
             {
                 if (startupWaitActive) CancelAutomaticStart(AppLang.T(483,"기기 처리 오류로 자동 시작 대기를 중단했습니다."));
                 message = ex.Message; AppState.Log("ERROR " + ex);
+                if (action == (Action)StartMonitoring && !exiting && !IsDisposed) MessageBox.Show(this,message,startButton.Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
                 if (action == (Action)Calibrate && !exiting && !IsDisposed)
                     MessageBox.Show(this, message, calibrateButton.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -546,12 +551,22 @@ namespace Oxp3AutoBypass
                 System.Threading.Thread.Sleep(400);
             }
             if (s.BypassMode != expected)
-                throw new InvalidOperationException(AppLang.T(508,"예상한 ") + (expected == 0 ? "OFF" : AppLang.T(509,"절전·종료 시 해제되는 ON")) +
-                    AppLang.T(510," 상태와 다릅니다. OneXConsole에서 해당 모드를 수동으로 선택한 뒤 다시 확인하세요. 현재 값: ") + s.BypassMode);
+            {
+                string detail = "EC "+ConsoleState.DescribeEc(s.BypassMode);
+                if(hardware.Device.Profile.Id=="oxp3"){
+                    string reason;
+                    int? stored=ReadConsole(out reason);
+                    detail+=" / OneXConsole "+ConsoleState.DescribeStored(stored);
+                    lastConsoleReport=detail;
+                    AppState.Log("CALIBRATION_COMPARE "+detail+" "+reason);
+                }
+                message = detail+"\r\n"+(expected==1 ? AppLang.T(571,"2/3. OneXConsole에서 ‘절전·종료 시 해제’ ON을 선택하세요.") : AppLang.T(572,"OneXConsole에서 OFF를 선택하세요."));
+                AppState.Log(message);
+                return;
+            }
             if (calibrationStep == 0)
             {
-                settings.CalibratedFingerprint = ""; settings.CalibratedAtUtc = "";
-                settings.CalibratedProfileBinding = ""; AppState.Save(settings);
+                // Keep the last completed calibration until all three observations succeed.
                 calibrationFingerprint = hardware.Device.Fingerprint;
                 calibrationBinding = hardware.Device.Profile.Binding;
             }
@@ -565,14 +580,14 @@ namespace Oxp3AutoBypass
                 " step=" + calibrationStep + " EC=" + s.BypassMode);
             if (calibrationStep == 3)
             {
-                settings.CalibratedFingerprint = calibrationFingerprint;
-                settings.CalibratedProfileBinding = calibrationBinding;
-                settings.CalibratedAtUtc = DateTime.UtcNow.ToString("o");
+                string oldId=settings.CalibratedFingerprint,oldBinding=settings.CalibratedProfileBinding,oldAt=settings.CalibratedAtUtc;
+                settings.CalibratedFingerprint=calibrationFingerprint;
+                settings.CalibratedProfileBinding=calibrationBinding;
+                settings.CalibratedAtUtc=DateTime.UtcNow.ToString("o");
                 try { AppState.Save(settings); }
                 catch {
-                    settings.CalibratedFingerprint = settings.CalibratedProfileBinding = settings.CalibratedAtUtc = "";
-                    calibrationStep = 2;
-                    throw;
+                    settings.CalibratedFingerprint=oldId;settings.CalibratedProfileBinding=oldBinding;
+                    settings.CalibratedAtUtc=oldAt;calibrationStep=2;throw;
                 }
                 message = AppLang.T(512,"수동 OFF → ON → OFF 대조 완료. 이제 자동 감시를 시작할 수 있습니다.");
                 calibrationStep = 0;
@@ -966,16 +981,11 @@ namespace Oxp3AutoBypass
             if (!busy) resources.Sample();
             deviceLabel.Text = detectedDevice == null ? AppLang.T(559,"대기 중 · 자동 감시 시작 또는 읽기 요청 전에는 충전 장치에 연결하지 않습니다.") : detectedDevice.ToString();
             HardwareReading snapshot = latest;
-            if (snapshot != null && snapshot.Sample.ReadSucceeded)
-            {
-                ChargeSample s = snapshot.Sample;
-                valuesLabel.Text = AppLang.T(47,"배터리 ") + (s.BatteryPercent < 0 ? "?" : s.BatteryPercent.ToString()) + "%   |   AC " + s.Ac +
-                    AppLang.T(560,"   |   기기 바이패스 ") + ConsoleState.DescribeEc(s.BypassMode) +
-                    AppLang.T(561,"   |   충전 상한 ") + s.ChargeLimitPercent + "%";
-            }
-            else valuesLabel.Text = snapshot == null ? AppLang.T(562,"아직 유효한 배터리 / EC 상태가 없습니다.") :
+            DrawReadings(snapshot);
+            if (snapshot == null || !snapshot.Sample.ReadSucceeded) valuesLabel.Text = snapshot == null ? AppLang.T(562,"아직 유효한 배터리 / EC 상태가 없습니다.") :
                 AppLang.T(563,"최근 기기 읽기 실패 — 현재 바이패스 상태를 확인하지 못했습니다.");
-            bool calibrated = IsCalibrated();
+            bool calibrated = calibrationStep==0 && IsCalibrated();
+            startButton.Text=AppLang.T(107,"자동 감시 시작");
             calibrationLabel.Text = hardware == null ? AppLang.T(564,"기존 보정 정보가 있으면 ‘자동 감시 시작’으로 연결합니다.\r\n처음이라면 ‘읽기 / 다시 연결’부터 누르세요.") : calibrated ? AppLang.T(565,"최초 확인 완료 · 원엑스콘솔 상한 ") + policy.RequiredLimit + AppLang.T(566,"% 필요 · 다른 자동 충전 제어는 중지하세요.\r\n") + policy.TargetPercent + AppLang.T(567,"% 이상 3회 확인 → ON / ") + policy.ReleasePercent + AppLang.T(568,"% 이하 또는 전원 분리 → 이 프로그램이 켠 ON만 해제") :
                 calibrationStep == 0 ? AppLang.T(569,"1/3. OneXConsole 충전 상한을 ") + policy.RequiredLimit + AppLang.T(570,"%로 맞추고 바이패스를 OFF로 설정하세요.\r\n앱은 배터리 설정을 바꾸지 않습니다. 아래의 현재 OFF 확인을 누르세요.") :
                 calibrationStep == 1 ? AppLang.T(571,"2/3. OneXConsole에서 바이패스 ON 중 ‘절전·종료 시 해제’ 모드를 선택하세요.\r\n‘항상 켜기’가 아닙니다. 그런 다음 현재 ON 확인을 누르세요.") :
@@ -986,7 +996,11 @@ namespace Oxp3AutoBypass
             calibrateButton.Text = calibrated ? AppLang.T(574,"최초 확인 다시 하기") : calibrationStep == 1 ? AppLang.T(575,"현재 ON 확인 (2/3)") :
                 AppLang.T(576,"현재 OFF 확인 (") + (calibrationStep + 1) + "/3)";
             statusLabel.Text = busy ? AppLang.T(577,"상태 확인 중…") : shownStatus;
-            details.Text = BuildDiagnosticText();
+            ShowPolicy();
+            if(showDetails && !busy){
+                string report=BuildDiagnosticText();
+                if(details.Text!=report && !details.Focused)details.Text=report;
+            }
             saveTarget.Enabled = !busy && !exiting;
             refreshButton.Enabled = !busy && policy.Status != PolicyStatus.Monitoring;
             calibrateButton.Enabled = !busy && hardware != null && policy.Status != PolicyStatus.Monitoring && !policy.OwnsBypass;

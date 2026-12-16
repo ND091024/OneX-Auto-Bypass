@@ -270,8 +270,8 @@ namespace Oxp3AutoBypass
 
         private static bool IsTaskNotFound(Exception exception)
         {
-            COMException error = UnwrapInvocation(exception) as COMException;
-            return error != null && error.ErrorCode == unchecked((int)0x80070002);
+            Exception error = UnwrapInvocation(exception);
+            return error != null && error.HResult == unchecked((int)0x80070002);
         }
 
         private static void ReleaseCom(object value)
@@ -337,15 +337,9 @@ namespace Oxp3AutoBypass
                 folder.GetType().InvokeMember("DeleteTask", BindingFlags.InvokeMethod, null, folder,
                     new object[] { TaskName, 0 });
             }
-            catch (TargetInvocationException ex)
+            catch (Exception ex)
             {
-                COMException cause = ex.InnerException as COMException;
-                if (cause == null || cause.ErrorCode != unchecked((int)0x80070002)) throw;
-                // Exactly FILE_NOT_FOUND is already disabled; permission and other errors still fail.
-            }
-            catch (COMException ex)
-            {
-                if (ex.ErrorCode != unchecked((int)0x80070002)) throw;
+                if (folder==null || !IsTaskNotFound(ex)) throw;
             }
             finally
             {

@@ -18,7 +18,7 @@ namespace Oxp3AutoBypass
             "OXP3AutoBypass.exe", "OXP3AutoBypass.exe.config", "OXP3AutoBypass.Open.exe", "OXP3AutoBypass.Open.exe.config",
             @"modules\LpcIO.bin", @"third_party\LGPL-2.1-PawnIO-Modules.txt", @"third_party\LpcIO-0.2.12.p",
             @"third_party\PawnIO.Modules-0.2.12-source.zip", @"third_party\README.md",
-            "README_KO.md", "UPDATE_KO.md", "NOTICE.md", "Uninstall.cmd"
+            @"assets\OXP3AutoBypass.ico", "README_KO.md", "UPDATE_KO.md", "NOTICE.md", "Uninstall.cmd"
         };
 
         internal static void Run(Action<string> prepare)
@@ -122,20 +122,27 @@ namespace Oxp3AutoBypass
                 throw new IOException(AppLang.T(700,"연결된 설치 경로는 변경하지 않습니다: ") + path);
         }
 
+        [DllImport("shell32.dll", ExactSpelling=true, CharSet=CharSet.Unicode)]
+        private static extern void SHChangeNotify(int action, uint flags, [MarshalAs(UnmanagedType.LPWStr)] string path, IntPtr unused);
         private static void Shortcut()
         {
             object shell = null, link = null;
             try
             {
                 string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "OXP3 Auto Bypass.lnk");
+                bool existed = File.Exists(path);
+                string iconPath = Path.Combine(Root, @"assets\OXP3AutoBypass.ico");
                 shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                 link = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
                 Type type = link.GetType();
                 string open = Path.Combine(Root, "OXP3AutoBypass.Open.exe");
                 type.InvokeMember("TargetPath", BindingFlags.SetProperty, null, link, new object[] { open });
                 type.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, link, new object[] { Root });
-                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { open + ",0" });
+                type.InvokeMember("IconLocation", BindingFlags.SetProperty, null, link, new object[] { iconPath + ",0" });
                 type.InvokeMember("Save", BindingFlags.InvokeMethod, null, link, new object[0]);
+                // Notify Explorer about this icon and shortcut only.
+                SHChangeNotify(0x2000, 5, iconPath, IntPtr.Zero);
+                SHChangeNotify(existed ? 0x2000 : 2, 5, path, IntPtr.Zero);
             }
             finally
             {

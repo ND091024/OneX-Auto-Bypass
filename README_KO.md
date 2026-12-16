@@ -1,6 +1,8 @@
-﻿# OneX Auto Bypass 0.3.11
+﻿# OneX Auto Bypass 0.3.12
 
-앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 설정 화면 상단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
+창 숨기기와 X는 현재 감시 상태를 유지합니다. 오른쪽 아래의 앱 종료는 감시 중 한 번 더 확인합니다. 기기 · 진단에서 언어와 로그를 확인하세요.
+
+앱 화면이 8개 언어를 지원합니다. 기본값은 Windows 표시 언어입니다. 기기 · 진단에서 변경한 뒤 앱을 완전히 종료하고 다시 실행하세요.
 
 **대상 기기 | 395+ · 388 · G3E 탑재 ONEXPLAYER 중 아래 4개 모델**
 
@@ -15,7 +17,7 @@
 >
 > 이 안내는 관련 법령에 따라 배제하거나 제한할 수 없는 책임을 면제하지 않습니다. 제3자 구성 요소에는 해당 라이선스가 적용됩니다.
 
-앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
+앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.12.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 
 ## 0.3.7 입력 간섭 예방 변경 사항
 
@@ -64,7 +66,7 @@
 
 | 기종 | 이 버전의 경로 | 실제 확인 범위 | 필요한 조건 |
 |---|---|---|---|
-| ONEXPLAYER 3 / OXP3 | 제조사 WMI, A3/A4 | 0.3.11 전체 기능의 기기별 실측 검증은 완료되지 않았습니다 | 기존 OXP3 환경. 동일 기기·BIOS라면 이전 최초 확인 정보 유지 |
+| ONEXPLAYER 3 / OXP3 | 제조사 WMI, A3/A4 | 0.3.12 전체 기능의 기기별 실측 검증은 완료되지 않았습니다 | 기존 OXP3 환경. 동일 기기·BIOS라면 이전 최초 확인 정보 유지 |
 | ONEXPLAYER X2 Mini (Intel) | 제조사 WMI, A3/A4 | 공개 구현·타 개발자의 관찰에 근거한 실험 지원. 이 앱 실기 미검증 | 해당 기기에서 OFF→ON→OFF 최초 확인 |
 | ONEXPLAYER APEX (AMD) | PawnIO Type 1, E5/E6 | 제조사 모델 설정과 공개 포트 구현에 근거한 실험 지원. 이 앱 실기 미검증 | 이미 설치된 PawnIO **2.2.0**, 최초 확인, OneXConsole 완전 종료 |
 | ONEXPLAYER X2 Mini Pro (AMD) | PawnIO Type 1, E5/E6 | 제조사 모델 설정에 근거한 실험 지원. 이 앱 실기 미검증 | 이미 설치된 PawnIO **2.2.0**, 최초 확인, OneXConsole 완전 종료 |
@@ -85,9 +87,9 @@ APEX는 AMD 모델입니다. APEX i/Air, X2 일반형, X1 계열, EVA 파생형 
 
 ## 기존 버전에서 업데이트 — OXP3
 
-1. 앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
+1. 앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.12.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 2. 설치 도구가 기존 앱에 정상 종료를 요청합니다. ‘프로그램 종료’ 안내가 나오면 기존 창 하단의 버튼을 누르세요. X는 창만 숨깁니다. 종료가 확인되지 않으면 파일을 교체하지 않습니다.
-3. 바탕화면 바로 가기나 Steam에 등록한 OXP3AutoBypass.Open.exe로 앱을 열고 창 제목이 **OneX Auto Bypass 0.3.11**인지 확인합니다. OneXConsole은 충전 한도 95%, 바이패스 설정 OFF로 두고, 앱 전환 기준이 95라면 **자동 감시 시작**을 한 번 누릅니다. 기존 최초 확인과 로그인 자동 시작 설정은 유지됩니다.
+3. 바탕화면 바로 가기나 Steam에 등록한 OXP3AutoBypass.Open.exe로 앱을 열고 창 제목이 **OneX Auto Bypass 0.3.12**인지 확인합니다. OneXConsole은 충전 한도 95%, 바이패스 설정 OFF로 두고, 앱 전환 기준이 95라면 **자동 감시 시작**을 한 번 누릅니다. 기존 최초 확인과 로그인 자동 시작 설정은 유지됩니다.
 4. **기기 바이패스 ON** 및 **콘솔 저장 ON 확인**을 확인합니다. 원엑스콘솔 배터리 보호 화면을 새로 열어 스위치를 확인할 수 있습니다.
 
 Uninstall.cmd를 먼저 실행하지 마세요. 기존 보정이 일치하지 않으면 앱에 표시되는 확인 절차를 따릅니다. Steam/FSE에 설치된 경로를 등록해 두었다면 그대로 사용합니다.
@@ -95,7 +97,7 @@ Uninstall.cmd를 먼저 실행하지 마세요. 기존 보정이 일치하지 �
 
 ## 새 기기에서 최초 실행
 
-앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.11.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
+앱과 게임을 종료한 뒤 설치 파일을 실행하세요. `OneX_Auto_Bypass_Setup_v0.3.12.exe` → **OXP3 Auto Bypass** · OneXConsole 95% / OFF
 
 최초 대조와 자동 감시 시작을 완료하기 전에는 **배터리 설정 값을 쓰지 않습니다.** Type 1의 진단 읽기는 주소 선택을 위한 포트 I/O를 수행하므로, 시스템의 어떤 하드웨어 상태도 건드리지 않는다는 의미는 아닙니다.
 

@@ -103,8 +103,8 @@ def inspect_pe(path, source, expected_level, with_managed_icon):
     assert fixed >= 0
     values = struct.unpack_from('<13I', versions[0], fixed)
     file_version = (values[2] >> 16, values[2] & 65535, values[3] >> 16, values[3] & 65535)
-    assert file_version == (0, 3, 10, 0)
-    assert manifest.find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').get('version') == '0.3.11.0'
+    assert file_version == (0, 3, 12, 4)
+    assert manifest.find('{urn:schemas-microsoft-com:asm.v1}assemblyIdentity').get('version') == '0.3.12.4'
     clr_rva, clr_size = struct.unpack_from('<II', data, directory + 14 * 8)
     clr = file_offset(clr_rva, clr_size)
     if with_managed_icon:
@@ -112,10 +112,10 @@ def inspect_pe(path, source, expected_level, with_managed_icon):
         managed = file_offset(resource_rva_managed, resource_size_managed)
         managed_length = struct.unpack_from('<I', data, managed)[0]
         assert data[managed + 4:managed + 4 + managed_length] == Path(sys.argv[1]).read_bytes()
-    assert b'.NETFramework,Version=v4.8' in data
+    assert b'v4.0.30319' in data  # Framework csc emits the CLR version without an SDK target attribute
     assert struct.unpack_from('<H', data, optional + 68)[0] == 2
     return dict(path=path.name, bytes=len(data), sha256=sha(data), machine='AMD64',
-                file_version='.'.join(map(str, file_version)), target_framework='net48',
+                file_version='.'.join(map(str, file_version)), clr='v4.0.30319',
                 execution_level=expected_level, managed_icon_matches_source=True if with_managed_icon else None,
                 native_group_count=len(groups), native_icon_count=len(icons),
                 group_path=group_path, frames=frame_results, status='PASS')
